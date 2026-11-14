@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "review:apply": "tsx scripts/apply-review.ts",
     "brand:generate": "tsx scripts/brand/generate.tsx",
-    "channels:find": "tsx scripts/find-channels.ts"
+    "channels:find": "tsx scripts/find-channels.ts",
+    "channels:export": "tsx scripts/export-channels.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",

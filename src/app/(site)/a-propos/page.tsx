@@ -3,6 +3,7 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { PageHeader } from "@/components/ui/page-header";
 import { affiliateEnabled, serverAffiliateEnv } from "@/lib/affiliates";
+import { cached } from "@/server/cache";
 import { getSetting } from "@/server/settings";
 import { catalogCounts } from "@/server/queries/videos";
 
@@ -12,8 +13,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/a-propos" },
 };
 
+const scoringSettings = cached("scoringSettings", () => getSetting("scoring"));
+
 export default async function AboutPage() {
-  const [counts, scoring] = await Promise.all([catalogCounts(), getSetting("scoring")]);
+  const [counts, scoring] = await Promise.all([catalogCounts(), scoringSettings()]);
   const w = scoring.weights;
   const total = Object.values(w).reduce((a, b) => a + b, 0);
   const pct = (n: number) => `${Math.round((n / total) * 100)} %`;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, StatusBadge, btnPrimary, td, th } from "@/components/admin/ui";
 import { requireAdmin } from "@/server/auth/session";
-import { playlistSummaries } from "@/server/queries/catalog";
+import { playlistSummariesLive } from "@/server/queries/catalog";
 import { getDb } from "@/db/client";
 import { playlists } from "@/db/schema";
 import { asc } from "drizzle-orm";
@@ -12,7 +12,7 @@ export default async function AdminPlaylists() {
   await requireAdmin("viewer");
   const db = await getDb();
   const all = await db.select().from(playlists).orderBy(asc(playlists.tier), asc(playlists.sortOrder));
-  const counts = new Map((await playlistSummaries({ includeDrafts: true, minItems: 0 })).map((p) => [p.id, p.count]));
+  const counts = new Map((await playlistSummariesLive({ includeDrafts: true, minItems: 0 })).map((p) => [p.id, p.count]));
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">

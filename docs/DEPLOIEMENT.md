@@ -108,3 +108,8 @@ et peut être lancé à la main.
 - Sauvegardes : Neon conserve un historique de restauration (PITR) selon l'offre ; complétez par un `pg_dump` planifié si nécessaire.
 - Pare-feu : activez la protection anti-abus de l'hébergeur (le limiteur intégré est par instance).
 - Identité visuelle : voir [MARQUE.md](MARQUE.md). Nom : `PROJECT_NAME` / `NEXT_PUBLIC_PROJECT_NAME` ; symbole, icônes et image de partage régénérés par `npm run brand:generate` ; couleur d'accent dans `src/app/globals.css` (`--accent`).
+- Cache du catalogue : les pages publiques lisent leurs données dans le cache de Vercel (`src/server/cache.ts`), pas dans Neon, ce qui
+  laisse la base se mettre en veille. Il expire au bout de 24 h et il est vidé par les actions d'administration et les tâches de
+  `vercel.json`. L'ingestion GitHub Actions et les scripts locaux ne le vident pas : leurs changements apparaissent après la tâche
+  planifiée suivante (5 h 10 UTC).
+- Pare-feu Vercel : le robot `meta-webindexer` est bloqué (97 % du trafic fin décembre 2026, base active en continu).

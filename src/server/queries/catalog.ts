@@ -2,14 +2,15 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import { brands, categories, creators, playlists, recommendationEvidence, subcategories, vehicleModels, videos } from "@/db/schema";
 import { idFromVideoSlug } from "@/lib/text";
+import { cached } from "@/server/cache";
 import { toCard, type VideoCard } from "./videos";
 
-export async function universes() {
+export async function universesLive() {
   const db = await getDb();
   return db.select().from(categories).where(and(eq(categories.kind, "universe"), eq(categories.isActive, true))).orderBy(asc(categories.sortOrder));
 }
 
-export async function categoryTree() {
+export async function categoryTreeLive() {
   const db = await getDb();
   const cats = await db.select().from(categories).where(eq(categories.isActive, true)).orderBy(asc(categories.sortOrder));
   const subs = await db.select().from(subcategories).where(eq(subcategories.isActive, true)).orderBy(asc(subcategories.sortOrder));
@@ -21,30 +22,30 @@ export async function categoryTree() {
   };
 }
 
-export async function getCategory(slug: string) {
+export async function getCategoryLive(slug: string) {
   const db = await getDb();
   return db.query.categories.findFirst({ where: and(eq(categories.slug, slug), eq(categories.isActive, true)) });
 }
 
-export async function getSubcategory(universeSlug: string, subSlug: string) {
+export async function getSubcategoryLive(universeSlug: string, subSlug: string) {
   const db = await getDb();
-  const u = await getCategory(universeSlug);
+  const u = await getCategoryLive(universeSlug);
   if (!u) return null;
   const s = await db.query.subcategories.findFirst({ where: and(eq(subcategories.categoryId, u.id), eq(subcategories.slug, subSlug)) });
   return s ? { universe: u, sub: s } : null;
 }
 
-export async function subcategoriesOf(categoryId: number) {
+export async function subcategoriesOfLive(categoryId: number) {
   const db = await getDb();
   return db.select().from(subcategories).where(and(eq(subcategories.categoryId, categoryId), eq(subcategories.isActive, true))).orderBy(desc(subcategories.videoCount), asc(subcategories.sortOrder));
 }
 
-export async function brandList(minVideos = 1) {
+export async function brandListLive(minVideos = 1) {
   const db = await getDb();
   return db.select().from(brands).where(and(eq(brands.isActive, true), sql`${brands.videoCount} >= ${minVideos}`)).orderBy(desc(brands.videoCount), asc(brands.name));
 }
 
-export async function getBrand(slug: string) {
+export async function getBrandLive(slug: string) {
   const db = await getDb();
   const b = await db.query.brands.findFirst({ where: eq(brands.slug, slug) });
   if (!b) return null;
@@ -52,7 +53,7 @@ export async function getBrand(slug: string) {
   return { brand: b, models };
 }
 
-export async function getModel(brandSlug: string, modelSlug: string) {
+export async function getModelLive(brandSlug: string, modelSlug: string) {
   const db = await getDb();
   const b = await db.query.brands.findFirst({ where: eq(brands.slug, brandSlug) });
   if (!b) return null;
@@ -66,7 +67,7 @@ export async function getCreator(id: number) {
 }
 
 /** Chaîne et faits mesurés sur ses vidéos publiées (aucune valeur estimée). */
-export async function getCreatorPage(id: number) {
+export async function getCreatorPageLive(id: number) {
   const db = await getDb();
   const creator = await db.query.creators.findFirst({ where: eq(creators.id, id) });
   if (!creator) return null;
@@ -90,11 +91,19 @@ export async function getCreatorPage(id: number) {
   };
 }
 
+/** Sous-catégories assez fournies pour la rubrique « Explorer » de l'accueil. */
+export async function explorableSubcategoriesLive() {
+  const db = await getDb();
+  return rows<{ slug: string; labels: { fr: string; en?: string }; u: string }>(
+    await db.execute(sql`select s.slug, s.labels, c.slug as u from subcategories s join categories c on c.id = s.category_id where s.video_count >= 4 order by s.id`),
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Page vidéo                                                          */
 /* ------------------------------------------------------------------ */
 
-export async function getVideoPage(slug: string) {
+export async function getVideoPageLive(slug: string) {
   const db = await getDb();
   const ext = idFromVideoSlug(slug);
   if (!ext) return null;
@@ -136,7 +145,7 @@ export type PlaylistSummary = {
   covers: { thumbnailUrl: string | null; externalId: string }[];
 };
 
-export async function playlistSummaries(opts: { includeDrafts?: boolean; minItems?: number } = {}): Promise<PlaylistSummary[]> {
+export async function playlistSummariesLive(opts: { includeDrafts?: boolean; minItems?: number } = {}): Promise<PlaylistSummary[]> {
   const db = await getDb();
   const res = await db.execute(sql`
     select p.id, p.slug, p.tier, p.titles, p.pitches,
@@ -159,7 +168,7 @@ export async function playlistSummaries(opts: { includeDrafts?: boolean; minItem
     .filter((p) => p.count >= (opts.minItems ?? 3));
 }
 
-export async function getPlaylist(slug: string, opts: { includeDrafts?: boolean } = {}) {
+export async function getPlaylistLive(slug: string, opts: { includeDrafts?: boolean } = {}) {
   const db = await getDb();
   const p = await db.query.playlists.findFirst({ where: eq(playlists.slug, slug) });
   if (!p || (p.status !== "published" && !opts.includeDrafts)) return null;
@@ -174,3 +183,21 @@ export async function getPlaylist(slug: string, opts: { includeDrafts?: boolean 
   const items: VideoCard[] = rows<Record<string, unknown>>(res).map(toCard);
   return { playlist: p, items };
 }
+
+/* ------------------------------------------------------------------ */
+/* Versions en cache (pages publiques) ; « …Live » lit toujours la base */
+/* ------------------------------------------------------------------ */
+
+export const universes = cached("universes", universesLive);
+export const categoryTree = cached("categoryTree", categoryTreeLive);
+export const getCategory = cached("getCategory", getCategoryLive);
+export const getSubcategory = cached("getSubcategory", getSubcategoryLive);
+export const subcategoriesOf = cached("subcategoriesOf", subcategoriesOfLive);
+export const brandList = cached("brandList", brandListLive);
+export const getBrand = cached("getBrand", getBrandLive);
+export const getModel = cached("getModel", getModelLive);
+export const getCreatorPage = cached("getCreatorPage", getCreatorPageLive);
+export const explorableSubcategories = cached("explorableSubcategories", explorableSubcategoriesLive);
+export const getVideoPage = cached("getVideoPage", getVideoPageLive);
+export const playlistSummaries = cached("playlistSummaries", playlistSummariesLive);
+export const getPlaylist = cached("getPlaylist", getPlaylistLive);

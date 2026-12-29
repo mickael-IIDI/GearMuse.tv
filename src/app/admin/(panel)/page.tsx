@@ -7,14 +7,14 @@ import { youtubeApiEnabled } from "@/server/ingest/youtube";
 import { redditEnabled } from "@/server/ingest/reddit";
 import { aiEnabled, monthSpendUsd } from "@/server/ingest/ai";
 import { getSetting } from "@/server/settings";
-import { catalogCounts } from "@/server/queries/videos";
+import { catalogCountsLive } from "@/server/queries/videos";
 
 export const metadata = { title: "Tableau de bord" };
 
 export default async function Dashboard() {
   await requireAdmin("viewer");
   const db = await getDb();
-  const [counts, ai, spend, aiOn] = await Promise.all([catalogCounts(), getSetting("ai"), monthSpendUsd(), aiEnabled()]);
+  const [counts, ai, spend, aiOn] = await Promise.all([catalogCountsLive(), getSetting("ai"), monthSpendUsd(), aiEnabled()]);
   const coverage = rows<{ slug: string; label: string; published: number; pending: number }>(
     await db.execute(sql`select c.slug, c.labels->>'fr' as label,
       count(*) filter (where v.status = 'published')::int as published, count(*) filter (where v.status = 'pending_review')::int as pending

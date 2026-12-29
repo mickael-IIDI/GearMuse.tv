@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { sql } from "drizzle-orm";
-import { getDb, rows } from "@/db/client";
 import { siteConfig } from "@/config/site";
 import { UNIVERSE_ICONS } from "@/components/icons";
 import { VideoCard } from "@/components/video/video-card";
@@ -8,7 +6,7 @@ import { ForYouSection } from "@/components/video/for-you-section";
 import { EmptyState } from "@/components/ui/page-header";
 import { label } from "@/lib/i18n";
 import { getI18n, getVideoLanguage } from "@/server/locale";
-import { universes } from "@/server/queries/catalog";
+import { explorableSubcategories, universes } from "@/server/queries/catalog";
 import { catalogCounts, listVideos, publishedLanguages, type VideoCard as Card } from "@/server/queries/videos";
 import { LanguagePicker, LanguageResetButton } from "@/components/video-language/picker";
 import { languageLabel } from "@/lib/languages";
@@ -63,10 +61,7 @@ export default async function HomePage() {
   const mostRecommended = await pick({}, "recommandation", 4);
 
   // « Explorer une nouvelle catégorie » : une sous-catégorie fournie, tirée au sort chaque jour.
-  const db = await getDb();
-  const subs = rows<{ slug: string; labels: { fr: string; en?: string }; u: string }>(
-    await db.execute(sql`select s.slug, s.labels, c.slug as u from subcategories s join categories c on c.id = s.category_id where s.video_count >= 4 order by s.id`),
-  );
+  const subs = await explorableSubcategories();
   const exploreSub = subs.length ? subs[seed % subs.length] : null;
   const explore = exploreSub ? await pick({ sous: exploreSub.slug }, "qualite", 4) : [];
 

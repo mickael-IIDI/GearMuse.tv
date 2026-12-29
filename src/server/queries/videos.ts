@@ -1,10 +1,10 @@
-import { cache } from "react";
 import { sql, type SQL } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import type { Labels } from "@/db/schema";
 import type { SortKey, VideoFilters } from "@/lib/filters";
 import { analyzeQuery, DICTIONARY_WORDS, STOPWORDS, type QueryTerm } from "@/lib/search/synonyms";
 import { editDistance, normalize } from "@/lib/text";
+import { cached } from "@/server/cache";
 
 export type VideoCard = {
   id: number;
@@ -140,7 +140,7 @@ function orderBy(sort: SortKey | undefined, seed?: number): SQL {
 
 export const PAGE_SIZE = 36;
 
-export async function listVideos(opts: { filters?: VideoFilters; sort?: SortKey; page?: number; pageSize?: number; seed?: number; excludeIds?: number[]; withTotal?: boolean }) {
+export async function listVideosLive(opts: { filters?: VideoFilters; sort?: SortKey; page?: number; pageSize?: number; seed?: number; excludeIds?: number[]; withTotal?: boolean }) {
   const db = await getDb();
   const size = opts.pageSize ?? PAGE_SIZE;
   const page = opts.page ?? 1;
@@ -215,7 +215,7 @@ export type SearchResult = {
   terms: string[];
 };
 
-export async function searchVideos(q: string, opts: { filters?: VideoFilters; sort?: SortKey; page?: number; pageSize?: number } = {}): Promise<SearchResult> {
+export async function searchVideosLive(q: string, opts: { filters?: VideoFilters; sort?: SortKey; page?: number; pageSize?: number } = {}): Promise<SearchResult> {
   const db = await getDb();
   const size = opts.pageSize ?? 24;
   const page = opts.page ?? 1;
@@ -282,7 +282,7 @@ export async function videosByExternalIds(ids: string[]): Promise<VideoCard[]> {
 }
 
 /** Vidéos similaires : recouvrement pondéré de sous-catégories, marques, modèles, tags, thèmes et chaîne. */
-export async function relatedVideos(videoId: number, limit = 16, language?: string): Promise<VideoCard[]> {
+export async function relatedVideosLive(videoId: number, limit = 16, language?: string): Promise<VideoCard[]> {
   const db = await getDb();
   const res = await db.execute(sql`
     with feats as (
@@ -307,36 +307,36 @@ export async function relatedVideos(videoId: number, limit = 16, language?: stri
   return rows<Row>(res).map(toCard);
 }
 
-export async function sameBrandOrModel(videoId: number, limit = 8, language?: string): Promise<{ label: string; href: string; items: VideoCard[] } | null> {
+export async function sameBrandOrModelLive(videoId: number, limit = 8, language?: string): Promise<{ label: string; href: string; items: VideoCard[] } | null> {
   const db = await getDb();
   const model = rows<{ id: number; name: string; slug: string; bslug: string }>(
     await db.execute(sql`select m.id, m.name, m.slug, b.slug as bslug from video_models vm join vehicle_models m on m.id = vm.model_id join brands b on b.id = m.brand_id where vm.video_id = ${videoId} order by vm.confidence desc limit 1`),
   )[0];
   if (model) {
-    const items = await listVideos({ filters: { marque: model.bslug, modele: model.slug, langue: language }, pageSize: limit + 1 });
+    const items = await listVideosLive({ filters: { marque: model.bslug, modele: model.slug, langue: language }, pageSize: limit + 1 });
     const list = items.items.filter((v) => v.id !== videoId).slice(0, limit);
     if (list.length) return { label: model.name, href: `/marques/${model.bslug}/${model.slug}`, items: list };
   }
   const brand = rows<{ name: string; slug: string }>(await db.execute(sql`select b.name, b.slug from video_brands vb join brands b on b.id = vb.brand_id where vb.video_id = ${videoId} order by vb.confidence desc limit 1`))[0];
   if (brand) {
-    const items = await listVideos({ filters: { marque: brand.slug, langue: language }, pageSize: limit + 1 });
+    const items = await listVideosLive({ filters: { marque: brand.slug, langue: language }, pageSize: limit + 1 });
     const list = items.items.filter((v) => v.id !== videoId).slice(0, limit);
     if (list.length) return { label: brand.name, href: `/marques/${brand.slug}`, items: list };
   }
   return null;
 }
 
-/** Langues réellement présentes dans le catalogue publié, calculées une seule fois par rendu. */
-export const publishedLanguages = cache(async () => {
+/** Langues réellement présentes dans le catalogue publié, avec leur nombre de vidéos. */
+export async function publishedLanguagesLive() {
   const db = await getDb();
   const r = rows<{ language: string | null; n: number }>(await db.execute(sql`select language, count(*)::int as n from videos where status = 'published' group by language`));
   return {
     total: r.reduce((sum, x) => sum + Number(x.n), 0),
     languages: r.filter((x) => x.language).map((x) => ({ code: x.language as string, count: Number(x.n) })),
   };
-});
+}
 
-export async function catalogCounts() {
+export async function catalogCountsLive() {
   const db = await getDb();
   const r = rows<{ status: string; n: number }>(await db.execute(sql`select status, count(*)::int as n from videos group by status`));
   const by = Object.fromEntries(r.map((x) => [x.status, Number(x.n)]));
@@ -353,3 +353,14 @@ export async function catalogCounts() {
     withDuration: Number(meta?.with_duration ?? 0),
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Versions en cache (pages publiques) ; « …Live » lit toujours la base */
+/* ------------------------------------------------------------------ */
+
+export const listVideos = cached("listVideos", listVideosLive);
+export const searchVideos = cached("searchVideos", searchVideosLive);
+export const relatedVideos = cached("relatedVideos", relatedVideosLive);
+export const sameBrandOrModel = cached("sameBrandOrModel", sameBrandOrModelLive);
+export const catalogCounts = cached("catalogCounts", catalogCountsLive);
+export const publishedLanguages = cached("publishedLanguages", publishedLanguagesLive);

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { invalidateCatalog } from "@/server/cache";
 import { DAILY_STEPS, JOB_TYPES, runJob, runSteps } from "@/server/ingest/jobs";
 
 /**
@@ -22,7 +23,9 @@ function authorized(req: NextRequest): boolean {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ task: string }> }) {
   if (!authorized(req)) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   const { task } = await params;
-  if (task === "daily") return NextResponse.json({ results: await runSteps(DAILY_STEPS, {}, "cron") });
-  if (!JOB_TYPES[task]) return NextResponse.json({ error: "Tâche inconnue" }, { status: 404 });
-  return NextResponse.json(await runJob(task, {}, "cron"));
+  if (task !== "daily" && !JOB_TYPES[task]) return NextResponse.json({ error: "Tâche inconnue" }, { status: 404 });
+  const result = task === "daily" ? { results: await runSteps(DAILY_STEPS, {}, "cron") } : await runJob(task, {}, "cron");
+  // Même en échec, une tâche a pu modifier le catalogue.
+  invalidateCatalog();
+  return NextResponse.json(result);
 }

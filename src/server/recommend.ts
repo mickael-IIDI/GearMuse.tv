@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, rows } from "@/db/client";
-import { listVideos, toCard, type VideoCard } from "@/server/queries/videos";
+import { listVideosLive, toCard, type VideoCard } from "@/server/queries/videos";
 
 /**
  * Moteur « Pour vous ». Aucun compte : le navigateur envoie un profil compact
@@ -202,7 +202,7 @@ export async function recommend(p: Profile): Promise<{ items: VideoCard[]; perso
   const exploreSlots = PAGE - picked.length;
   for (let i = 0; i < exploreSlots && explore.length; i++) {
     const u = explore[i % explore.length];
-    const list = await listVideos({ filters: { univers: u, langue: p.language }, sort: "qualite", pageSize: 12, seed: p.seed + p.page + i });
+    const list = await listVideosLive({ filters: { univers: u, langue: p.language }, sort: "qualite", pageSize: 12, seed: p.seed + p.page + i });
     const choice = list.items.find((x) => !pickedIds.has(x.id) && !seenIds.has(x.externalId));
     if (!choice) continue;
     pickedIds.add(choice.id);
@@ -216,8 +216,8 @@ export async function recommend(p: Profile): Promise<{ items: VideoCard[]; perso
 async function coldStart(p: Profile, seen: Set<string>): Promise<VideoCard[]> {
   const en = p.locale === "en";
   const seed = p.seed + p.page * 7;
-  const take = async (label: string, opts: Parameters<typeof listVideos>[0], n: number) => {
-    const r = await listVideos({ ...opts, filters: { ...opts.filters, langue: p.language }, pageSize: n * 3, seed });
+  const take = async (label: string, opts: Parameters<typeof listVideosLive>[0], n: number) => {
+    const r = await listVideosLive({ ...opts, filters: { ...opts.filters, langue: p.language }, pageSize: n * 3, seed });
     return r.items.filter((x) => !seen.has(x.externalId)).slice(0, n).map((x) => ({ ...x, reason: label }));
   };
   const parts = await Promise.all([

@@ -3,15 +3,15 @@ import { sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import { siteConfig } from "@/config/site";
 import { creatorSlug } from "@/lib/text";
+import { cached } from "@/server/cache";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 3600;
 
 /**
  * Plan du site : uniquement les pages utiles (vidéos publiées, catégories, marques,
  * chaînes et playlists suffisamment fournies). Les pages trop pauvres sont exclues.
  */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
   const db = await getDb();
   const statics = ["", "/videos", "/videos/longues", "/categories", "/technologies", "/decouvertes", "/mieux-notees", "/playlists", "/marques", "/a-propos"].map((p) => ({ url: `${base}${p}`, changeFrequency: "daily" as const, priority: p === "" ? 1 : 0.7 }));
@@ -36,4 +36,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...pls.map((p) => ({ url: `${base}/playlists/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
     ...vids.map((v) => ({ url: `${base}/video/${v.slug}`, lastModified: new Date(v.updated_at), changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
+}
+
+const cachedSitemap = cached("sitemap", buildSitemap);
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return cachedSitemap();
 }

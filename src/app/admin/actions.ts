@@ -22,6 +22,7 @@ import { JOB_TYPES, runJob, runSteps, DAILY_STEPS } from "@/server/ingest/jobs";
 import { analyzeVideos, enrichVideos, rebuildSearchText, scoreVideos } from "@/server/ingest/pipeline";
 import { channelFeed } from "@/server/ingest/youtube";
 import { DEFAULT_SETTINGS, setSetting, type Settings } from "@/server/settings";
+import { invalidateCatalog } from "@/server/cache";
 import { rateLimit } from "@/server/security/rate-limit";
 import { headers } from "next/headers";
 
@@ -70,6 +71,7 @@ async function applyDecision(ids: number[], decision: Decision, note: string | n
     await scoreVideos({ videoIds: ids });
   }
   await refreshCounts();
+  invalidateCatalog();
   revalidatePath("/admin", "layout");
 }
 
@@ -151,6 +153,7 @@ export async function updateVideoAction(_: ActionState, form: FormData): Promise
   await rebuildSearchText([d.id]);
   await scoreVideos({ videoIds: [d.id] });
   await refreshCounts();
+  invalidateCatalog();
   revalidatePath(`/admin/videos/${d.id}`);
   return { ok: true, message: "Modifications enregistrées." };
 }
@@ -163,6 +166,7 @@ export async function reanalyzeAction(form: FormData) {
   await analyzeVideos({ videoIds: [id] });
   await scoreVideos({ videoIds: [id] });
   await audit(s, refresh ? "video_refresh" : "video_reanalyze", "video", id);
+  invalidateCatalog();
   revalidatePath(`/admin/videos/${id}`);
 }
 
@@ -177,6 +181,7 @@ export async function importAction(_: ActionState, form: FormData): Promise<Acti
   const r = await importUrls(lines, { label: str(form, "label") || `Import de ${s.email}`, adminUserId: s.userId, editorialPick: form.get("editorialPick") === "on", note: str(form, "note") || undefined });
   await audit(s, "import", "import_batch", r.batchId, null, { count: lines.length });
   await refreshCounts();
+  invalidateCatalog();
   revalidatePath("/admin/import");
   const by = r.result.reduce<Record<string, number>>((m, x) => ((m[x.status] = (m[x.status] ?? 0) + 1), m), {});
   return { ok: true, message: `Lot n°${r.batchId} : ${r.result.length} vidéo(s) traitée(s) — ${Object.entries(by).map(([k, v]) => `${k} : ${v}`).join(", ")}${r.invalid.length ? ` — ${r.invalid.length} entrée(s) invalide(s)` : ""}.` };
@@ -191,6 +196,7 @@ export async function handleSuggestionAction(form: FormData) {
   if (!sug) return;
   if (decision === "import") {
     await importUrls([sug.url], { label: `Proposition visiteur n°${id}`, adminUserId: s.userId });
+    invalidateCatalog();
     await db.update(videoSuggestions).set({ status: "imported", reviewedBy: s.userId, reviewedAt: new Date() }).where(eq(videoSuggestions.id, id));
   } else {
     await db.update(videoSuggestions).set({ status: "rejected", reviewedBy: s.userId, reviewedAt: new Date() }).where(eq(videoSuggestions.id, id));
@@ -233,6 +239,7 @@ export async function runJobAction(form: FormData) {
   after(async () => {
     if (type === "daily") await runSteps(DAILY_STEPS, {}, s.email);
     else if (JOB_TYPES[type]) await runJob(type, params, s.email);
+    invalidateCatalog();
   });
   revalidatePath("/admin/taches");
 }
@@ -261,7 +268,8 @@ export async function saveSettingsAction(_: ActionState, form: FormData): Promis
   }
   await setSetting(key, value as never, s.userId);
   await audit(s, "settings_update", "settings", key, null, value);
-  if (key === "scoring" && form.get("rescore") === "on") after(() => runJob("score", {}, s.email).then(() => refreshSmartPlaylists()).then(() => refreshCounts()));
+  if (key === "scoring" && form.get("rescore") === "on") after(() => runJob("score", {}, s.email).then(() => refreshSmartPlaylists()).then(() => refreshCounts()).then(() => invalidateCatalog()));
+  invalidateCatalog();
   revalidatePath("/admin/reglages");
   return { ok: true, message: key === "scoring" && form.get("rescore") === "on" ? "Enregistré. Nouvelle notation du catalogue lancée." : "Enregistré." };
 }
@@ -342,6 +350,7 @@ export async function updateCategoryAction(form: FormData) {
   const table = kind === "sub" ? subcategories : categories;
   await db.update(table).set({ ...(fr ? { labels: { fr, en: en || fr } } : {}), isActive: active, updatedAt: new Date() }).where(eq(table.id, id));
   await audit(s, "taxonomy_update", kind === "sub" ? "subcategory" : "category", id, null, { fr, en, active });
+  invalidateCatalog();
   revalidatePath("/admin/taxonomie");
 }
 
@@ -362,6 +371,7 @@ export async function addBrandAction(_: ActionState, form: FormData): Promise<Ac
     await db.insert(brands).values({ slug: slugify(name), name, aliases, universes }).onConflictDoNothing();
     await audit(s, "brand_add", "brand", name);
   }
+  invalidateCatalog();
   revalidatePath("/admin/taxonomie");
   return { ok: true, message: "Ajouté. Lancez « Analyser / classer » avec force pour l'appliquer aux vidéos existantes." };
 }
@@ -420,6 +430,7 @@ export async function savePlaylistAction(_: ActionState, form: FormData): Promis
   }
   if (d.kind === "smart") await refreshSmartPlaylists();
   await audit(s, "playlist_save", "playlist", id, null, values);
+  invalidateCatalog();
   revalidatePath("/admin/playlists");
   redirect(`/admin/playlists/${id}`);
 }
@@ -455,6 +466,7 @@ export async function playlistItemAction(form: FormData) {
     }
   }
   await audit(s, `playlist_item_${op}`, "playlist", playlistId, null, { videoId });
+  invalidateCatalog();
   revalidatePath(`/admin/playlists/${playlistId}`);
 }
 

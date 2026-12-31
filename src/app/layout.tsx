@@ -11,12 +11,13 @@ const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk", 
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
-  title: { default: `${siteConfig.name} — vidéos sur les véhicules motorisés`, template: `%s · ${siteConfig.name}` },
+  title: { default: `${siteConfig.name} : vidéos sur les véhicules motorisés`, template: `%s · ${siteConfig.name}` },
   description: siteConfig.tagline,
   applicationName: siteConfig.name,
-  openGraph: { type: "website", siteName: siteConfig.name, locale: "fr_FR", url: siteConfig.url },
+  openGraph: { type: "website", siteName: siteConfig.name, locale: "fr_FR" },
   twitter: { card: "summary_large_image" },
-  alternates: { canonical: "/" },
+  // Aperçus complets (grande image, extrait, vidéo) dans les résultats ; pas d'adresse canonique ici, chaque page a la sienne.
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   formatDetection: { telephone: false },
 };
 

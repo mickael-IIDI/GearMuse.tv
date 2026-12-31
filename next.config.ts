@@ -1,17 +1,22 @@
 import type { NextConfig } from "next";
+import { measurementId } from "./src/lib/consent";
 
 /**
  * Politique de sécurité du contenu : seuls YouTube (lecteur, API iframe) et ses
- * miniatures sont autorisés en tiers. Ajustez si vous ajoutez un service.
+ * miniatures sont autorisés en tiers, plus Google Analytics quand NEXT_PUBLIC_GA_ID est renseigné
+ * (la balise n'est chargée qu'après l'accord du visiteur). Ajustez si vous ajoutez un service.
  */
+const analytics = measurementId(process.env.NEXT_PUBLIC_GA_ID) !== null;
+const googleTag = analytics ? " https://*.googletagmanager.com" : "";
+const googleCollect = analytics ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" : "";
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
+  "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com" + googleTag + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.ytimg.com https://*.ytimg.com https://*.ggpht.com",
+  "img-src 'self' data: blob: https://i.ytimg.com https://*.ytimg.com https://*.ggpht.com" + googleCollect,
   "font-src 'self' data:",
   "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
-  "connect-src 'self'",
+  "connect-src 'self'" + googleCollect,
   "media-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

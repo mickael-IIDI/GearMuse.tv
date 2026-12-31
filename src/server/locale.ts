@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import type { Locale } from "@/config/site";
+import { CONSENT_COOKIE, parseConsent, type Consent } from "@/lib/consent";
 import { getDictionary } from "@/lib/i18n";
 import { isLanguageCode, VIDEO_LANGUAGE_COOKIE } from "@/lib/languages";
 
@@ -17,6 +18,11 @@ export async function getI18n() {
 export async function getVideoLanguage(): Promise<string | undefined> {
   const c = (await cookies()).get(VIDEO_LANGUAGE_COOKIE)?.value;
   return isLanguageCode(c) ? c : undefined;
+}
+
+/** Choix du visiteur sur la mesure d'audience (null : pas encore de choix). */
+export async function getConsent(): Promise<Consent | null> {
+  return parseConsent((await cookies()).get(CONSENT_COOKIE)?.value);
 }
 
 export async function getTheme(): Promise<"dark" | "light" | "system"> {

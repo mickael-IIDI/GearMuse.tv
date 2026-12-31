@@ -1,6 +1,6 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { VideoCard as Card } from "@/server/queries/videos";
-import { formatDuration } from "@/lib/text";
+import { formatDuration, smallThumbnail } from "@/lib/text";
 import { label } from "@/lib/i18n";
 import { CardActions } from "./card-actions";
 import { RelativeDate } from "@/components/ui/relative-date";
@@ -8,11 +8,13 @@ import { RelativeDate } from "@/components/ui/relative-date";
 /**
  * Carte vidéo. Miniature officielle du fournisseur (aucune capture générée),
  * durée, titre original, chaîne, date, univers, indicateurs éditoriaux.
+ * priority : première image de la page, chargée d'emblée. Les autres attendent la mise en page pour ne pas lui
+ * disputer la connexion sur mobile.
  */
 export function VideoCard({ v, locale, variant = "grid", priority = false }: { v: Card; locale: string; variant?: "grid" | "row" | "compact"; priority?: boolean }) {
   const en = locale === "en";
   const href = `/video/${v.slug}`;
-  const thumb = v.thumbnailUrl ?? `https://i.ytimg.com/vi/${v.externalId}/hqdefault.jpg`;
+  const thumb = variant === "compact" ? smallThumbnail(v) : (v.thumbnailUrl ?? `https://i.ytimg.com/vi/${v.externalId}/hqdefault.jpg`);
   const unavailable = v.availability === "unavailable" || v.availability === "private";
   const uni = v.universe;
   const sub = v.subcategories[0];
@@ -25,7 +27,7 @@ export function VideoCard({ v, locale, variant = "grid", priority = false }: { v
       {v.creator && (v.publishedAt || v.viewCount != null) && <span aria-hidden>·</span>}
       {v.viewCount != null && <span>{new Intl.NumberFormat(en ? "en" : "fr-FR", { notation: "compact" }).format(v.viewCount)} {en ? "views" : "vues"}</span>}
       {v.viewCount != null && v.publishedAt && <span aria-hidden>·</span>}
-      {v.publishedAt && <RelativeDate iso={v.publishedAt} />}
+      {v.publishedAt && <RelativeDate iso={v.publishedAt} locale={locale} />}
     </div>
   );
 
@@ -58,7 +60,10 @@ export function VideoCard({ v, locale, variant = "grid", priority = false }: { v
         <img
           src={thumb}
           alt=""
+          width={480}
+          height={270}
           loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           decoding="async"
           referrerPolicy="no-referrer"
           className={`size-full object-cover transition-transform duration-300 group-hover/thumb:scale-[1.03] ${unavailable ? "opacity-40 grayscale" : ""}`}
@@ -103,11 +108,11 @@ export function VideoCard({ v, locale, variant = "grid", priority = false }: { v
   );
 }
 
-export function VideoGrid({ items, locale, priorityCount = 4 }: { items: Card[]; locale: string; priorityCount?: number }) {
+export function VideoGrid({ items, locale }: { items: Card[]; locale: string }) {
   return (
     <div className="video-grid">
       {items.map((v, i) => (
-        <VideoCard key={v.id} v={v} locale={locale} priority={i < priorityCount} />
+        <VideoCard key={v.id} v={v} locale={locale} priority={i === 0} />
       ))}
     </div>
   );

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
-import { siteConfig } from "@/config/site";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbLd, collectionLd, pageMetadata, videoListLd } from "@/lib/seo";
 import { VideoCard } from "@/components/video/video-card";
 import { EmptyState } from "@/components/ui/page-header";
 import { label } from "@/lib/i18n";
@@ -16,13 +17,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await getPlaylist((await params).slug);
   if (!r) return {};
   const p = r.playlist;
-  return {
-    title: p.seoTitle || p.titles.fr,
-    description: p.seoDescription || p.descriptions?.fr || p.pitches?.fr || undefined,
-    alternates: { canonical: `/playlists/${p.slug}` },
-    openGraph: r.items[0]?.thumbnailUrl ? { images: [{ url: r.items[0].thumbnailUrl }] } : undefined,
-    robots: r.items.length < 3 ? { index: false, follow: true } : undefined,
-  };
+  return pageMetadata({
+    title: p.seoTitle || `${p.titles.fr} : playlist de ${r.items.length} vidéos`,
+    description: p.seoDescription || p.descriptions?.fr || p.pitches?.fr,
+    path: `/playlists/${p.slug}`,
+    image: r.items[0]?.thumbnailUrl,
+    index: r.items.length >= 3,
+  });
 }
 
 export default async function PlaylistPage({ params }: Props) {
@@ -34,15 +35,14 @@ export default async function PlaylistPage({ params }: Props) {
   const language = await getVideoLanguage();
   const visible = language ? items.filter((v) => v.language === language) : items;
   const minutes = visible.length && visible.every((v) => v.durationSeconds != null) ? Math.round(visible.reduce((s, v) => s + (v.durationSeconds ?? 0), 0) / 60) : null;
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: p.titles.fr,
-    itemListElement: items.map((v, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteConfig.url}/video/${v.slug}`, name: v.title })),
-  };
+  const path = `/playlists/${p.slug}`;
+  const graph = [
+    collectionLd({ name: p.titles.fr, description: p.descriptions?.fr, path, mainEntity: videoListLd(items, { total: items.length }) }),
+    breadcrumbLd([{ href: "/playlists", label: t.nav.playlists }], { href: path, label: p.titles.fr }, t.nav.home),
+  ];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd graph={graph} />
       <header className="mb-8 flex flex-col gap-6 md:flex-row">
         <div className="w-full shrink-0 md:w-[360px]">
           <Mosaic covers={items.slice(0, 4).map((v) => ({ thumbnailUrl: v.thumbnailUrl, externalId: v.externalId }))} />
@@ -60,8 +60,9 @@ export default async function PlaylistPage({ params }: Props) {
           </div>
         </div>
       </header>
+      {visible.length > 0 && <h2 className="sr-only">{t.common.videoList}</h2>}
       {visible.length ? (
-        <ol className="flex max-w-5xl flex-col gap-5">
+        <ol className="video-rows flex max-w-5xl flex-col gap-5">
           {visible.map((v, i) => (
             <li key={v.id} className="flex gap-4">
               <span className="w-6 shrink-0 pt-2 text-right font-display text-lg font-semibold text-faint tabular-nums">{i + 1}</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { library, toast, useLibrary } from "@/components/library/store";
 import { useI18n } from "@/components/locale-provider";
 import { useHydrated } from "@/components/use-hydrated";
@@ -68,6 +68,7 @@ export function ForYouFeed() {
           <LanguageResetButton />
         </EmptyState>
       )}
+      {visible.length > 0 && <h2 className="sr-only">{t.common.videoList}</h2>}
       <div className="video-grid">
         {visible.map((v) => (
           <div key={v.id}>

@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
+import { openConsent } from "@/components/analytics/store";
 import { siteConfig } from "@/config/site";
 import { Wordmark } from "@/components/brand/logo";
 import { useI18n } from "@/components/locale-provider";
@@ -169,6 +170,7 @@ export function Shell({ children, theme }: { children: React.ReactNode; theme: "
               <Link className="hover:text-fg" href="/confidentialite">{t.nav.privacy}</Link>
               <Link className="hover:text-fg" href="/mentions-legales">{t.nav.legal}</Link>
               <Link className="hover:text-fg" href="/contact">{t.nav.contact}</Link>
+              {siteConfig.analyticsId && <button type="button" className="hover:text-fg" onClick={() => { setOpen(false); openConsent(); }}>{t.consent.manage}</button>}
             </div>
             <p className="mt-3">{en ? "Videos remain the property of their authors and are played through YouTube's official player." : "Les vidéos restent la propriété de leurs auteurs et sont lues via le lecteur officiel de YouTube."}</p>
           </div>

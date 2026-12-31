@@ -1,27 +1,46 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { siteConfig } from "@/config/site";
 import { PageHeader } from "@/components/ui/page-header";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbLd, organizationLd, ORGANIZATION_ID, pageMetadata } from "@/lib/seo";
 import { affiliateEnabled, serverAffiliateEnv } from "@/lib/affiliates";
 import { cached } from "@/server/cache";
 import { getSetting } from "@/server/settings";
-import { catalogCounts } from "@/server/queries/videos";
+import { catalogCounts, publishedLanguages } from "@/server/queries/videos";
 
-export const metadata: Metadata = {
-  title: "À propos et méthode",
-  description: `Comment ${siteConfig.name} sélectionne, classe et note les vidéos sur les véhicules motorisés : sources, critères, transparence.`,
-  alternates: { canonical: "/a-propos" },
-};
+const DESCRIPTION = `Comment ${siteConfig.name} sélectionne, classe et note les vidéos sur les véhicules motorisés : sources, critères, questions fréquentes.`;
+
+export const metadata: Metadata = pageMetadata({ title: "À propos et méthode", description: DESCRIPTION, path: "/a-propos" });
 
 const scoringSettings = cached("scoringSettings", () => getSetting("scoring"));
 
 export default async function AboutPage() {
-  const [counts, scoring] = await Promise.all([catalogCounts(), scoringSettings()]);
+  const [counts, scoring, { languages }] = await Promise.all([catalogCounts(), scoringSettings(), publishedLanguages()]);
   const w = scoring.weights;
   const total = Object.values(w).reduce((a, b) => a + b, 0);
   const pct = (n: number) => `${Math.round((n / total) * 100)} %`;
+  const french = languages.find((l) => l.code === "fr")?.count ?? 0;
+  const nb = (n: number) => n.toLocaleString("fr-FR");
+  const site = siteConfig.name;
+  const faq: [question: string, answer: string][] = [
+    [`Qu'est-ce que ${site} ?`, `${site} est une médiathèque qui sélectionne, classe et note des vidéos YouTube sur les véhicules motorisés : voitures, motos, avions, bateaux, trains, engins et fusées. Le catalogue compte ${nb(counts.published)} vidéos publiées, dont ${nb(french)} en français.`],
+    [`${site} est-il gratuit ?`, "Oui. Toutes les pages sont accessibles gratuitement et sans créer de compte. Les favoris, l'historique et les préférences sont enregistrés dans votre navigateur."],
+    [`Les vidéos sont-elles hébergées par ${site} ?`, "Non. Elles restent sur YouTube, sont lues avec le lecteur officiel de YouTube et appartiennent à leurs auteurs."],
+    ["Comment la note sur 100 est-elle calculée ?", `La note combine ${Object.keys(w).length} critères pondérés, dont la pertinence, la profondeur technique, la qualité pédagogique, les recommandations indépendantes et la valeur durable. Un critère impossible à mesurer est exclu du calcul. Le nombre de vues n'augmente jamais une note.`],
+    ["Comment ne voir que les vidéos en français ?", "Utilisez le bouton « Langue des vidéos », présent sur l'accueil, sur toutes les listes et dans les Paramètres. Le choix s'applique ensuite à tout le site."],
+    ["Comment proposer ou faire retirer une vidéo ?", "La page « Proposer une vidéo » permet d'en suggérer une, qui sera vérifiée avant toute publication. La page « Signaler un contenu » permet à un auteur de demander un retrait ou une correction."],
+  ];
   return (
     <div className="max-w-3xl">
+      <JsonLd
+        graph={[
+          { "@type": "AboutPage", name: `À propos de ${site}`, description: DESCRIPTION, url: `${siteConfig.url}/a-propos`, mainEntity: { "@id": ORGANIZATION_ID } },
+          organizationLd(),
+          { "@type": "FAQPage", mainEntity: faq.map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })) },
+          breadcrumbLd([], { href: "/a-propos", label: "À propos" }),
+        ]}
+      />
       <PageHeader title={`À propos de ${siteConfig.name}`} subtitle="Une médiathèque de découverte, pas un site d'actualité : des vidéos choisies pour ce qu'elles apprennent, racontent ou montrent." />
       <div className="prose-text text-[15px] leading-7 text-fg/90">
         <p>
@@ -84,10 +103,18 @@ export default async function AboutPage() {
             <p>
               Certaines pages (marques, modèles, vidéos) proposent des liens vers des marchands, signalés par la mention « Liens affiliés ». Si vous achetez après avoir suivi l&apos;un d&apos;eux, {siteConfig.name} peut percevoir une commission, sans surcoût pour vous.
               Ces liens sont générés automatiquement à partir du nom de la marque ou du modèle : ils ne sont pas des recommandations de produits, et ils n&apos;ont <strong>aucune influence sur la sélection, le classement ou la note des vidéos</strong>.
-              Aucun traceur n&apos;est chargé sur ce site ; le suivi commence chez le marchand, après votre clic.
+              Ces liens ne chargent aucun traceur sur ce site ; le suivi commence chez le marchand, après votre clic.
             </p>
           </>
         )}
+
+        <h2 id="questions">Questions fréquentes</h2>
+        {faq.map(([question, answer]) => (
+          <div key={question} className="mt-4">
+            <h3 className="font-semibold text-fg">{question}</h3>
+            <p>{answer}</p>
+          </div>
+        ))}
 
         <h2>Inspiration</h2>
         <p>

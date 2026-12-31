@@ -27,7 +27,12 @@ Analyse :
 
 ## RGPD
 
-- Pas de compte visiteur, pas de traceur publicitaire ni de mesure d'audience tierce : aucun bandeau de consentement requis.
+- Pas de compte visiteur, pas de traceur publicitaire.
+- Mesure d'audience (Google Analytics 4, active seulement si `NEXT_PUBLIC_GA_ID` est défini) : soumise au consentement.
+  Rien n'est demandé à Google avant l'accord (ni script, ni cookie, ni requête) ; « Refuser » et « Accepter » ont la même
+  présentation ; le choix est gardé six mois (cookie `mesure_audience`) et se modifie dans « Gérer les cookies » ou les Paramètres ;
+  un refus efface les cookies `_ga*`, limités à 13 mois. Signaux publicitaires et personnalisation des annonces désactivés.
+  Code : `src/lib/consent.ts`, `src/components/analytics/` ; vérifié par `tests/e2e/audience.spec.ts`.
 - Préférences et bibliothèque en stockage local, et trois cookies d'interface posés à la demande du visiteur : thème, langue de l'interface, langue des vidéos (fonctionnalités demandées par l'utilisateur, exemptées de consentement).
 - Lecteur YouTube chargé uniquement à l'action de l'utilisateur (ou s'il l'a choisi dans les paramètres) ; mention affichée sur la façade.
 - Profil de recommandation traité à la volée, ni stocké ni journalisé.

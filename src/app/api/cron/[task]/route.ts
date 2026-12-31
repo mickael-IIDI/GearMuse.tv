@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { invalidateCatalog } from "@/server/cache";
+import { invalidateLists } from "@/server/cache";
 import { DAILY_STEPS, JOB_TYPES, runJob, runSteps } from "@/server/ingest/jobs";
 
 /**
@@ -26,6 +26,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ task
   if (task !== "daily" && !JOB_TYPES[task]) return NextResponse.json({ error: "Tâche inconnue" }, { status: 404 });
   const result = task === "daily" ? { results: await runSteps(DAILY_STEPS, {}, "cron") } : await runJob(task, {}, "cron");
   // Même en échec, une tâche a pu modifier le catalogue.
-  invalidateCatalog();
+  invalidateLists();
   return NextResponse.json(result);
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Logo, Wordmark } from "@/components/brand/logo";
 import { getI18n } from "@/server/locale";
 

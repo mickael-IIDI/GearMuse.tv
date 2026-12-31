@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import Link from "@/components/ui/link";
 import { siteConfig } from "@/config/site";
 import { PageHeader } from "@/components/ui/page-header";
 
-export const metadata: Metadata = { title: "Contact", alternates: { canonical: "/contact" } };
+export const metadata: Metadata = pageMetadata({ title: "Contact", description: `Contacter ${siteConfig.name} : question, proposition de vidéo, correction ou demande de retrait d'un ayant droit.`, path: "/contact" });
 
 export default function ContactPage() {
   return (

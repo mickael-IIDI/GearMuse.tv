@@ -2,9 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { setConsent, useConsent } from "@/components/analytics/store";
 import { library, setUiCookie, toast, useLibrary } from "@/components/library/store";
 import { useI18n } from "@/components/locale-provider";
 import { useVideoLanguage } from "@/components/video-language/provider";
+import { siteConfig } from "@/config/site";
+import type { Consent } from "@/lib/consent";
 import { FILTER_GROUPS } from "@/lib/filters";
 
 const UNIVERSES: [string, string, string][] = [
@@ -24,12 +27,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function SettingsForm({ theme }: { theme: string }) {
+export function SettingsForm({ theme, consent: initialConsent }: { theme: string; consent: Consent | null }) {
   const { t, locale } = useI18n();
   const en = locale === "en";
   const router = useRouter();
   const lib = useLibrary();
   const videoLanguage = useVideoLanguage();
+  const consent = useConsent(initialConsent);
   const [mode, setMode] = useState(theme);
   const file = useRef<HTMLInputElement>(null);
 
@@ -156,6 +160,19 @@ export function SettingsForm({ theme }: { theme: string }) {
         </label>
         <p className="mt-2 text-xs text-muted">{t.video.playerConsent}</p>
       </Section>
+
+      {siteConfig.analyticsId && (
+        <Section title={t.consent.title}>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.consent.title}>
+            {(["denied", "granted"] as const).map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={consent === c} className={chip(consent === c)} onClick={() => { setConsent(c); toast(t.settings.saved); }}>
+                {c === "granted" ? t.consent.on : t.consent.off}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">{t.consent.hint}</p>
+        </Section>
+      )}
 
       <Section title={en ? "Local data" : "Données locales"}>
         <div className="flex flex-wrap gap-2">

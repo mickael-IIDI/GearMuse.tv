@@ -326,6 +326,47 @@ export async function sameBrandOrModelLive(videoId: number, limit = 8, language?
   return null;
 }
 
+export type ListFacts = {
+  total: number;
+  french: number;
+  channels: number;
+  averageScore: number | null;
+  /** Durée totale en heures, seulement si toutes les durées sont connues. */
+  hours: number | null;
+  firstYear: number | null;
+  lastYear: number | null;
+  topChannels: { id: number; name: string; count: number }[];
+  asOf: string;
+};
+
+/** Chiffres d'une rubrique, mesurés sur ses vidéos publiées. */
+export async function listFactsLive(filters: VideoFilters): Promise<ListFacts> {
+  const db = await getDb();
+  const where = sql.join(filterConditions(filters), sql` and `);
+  const r = rows<Row>(
+    await db.execute(sql`with sel as (select v.creator_id, v.language, v.quality_score, v.duration_seconds, v.published_at from videos v where ${where})
+      select count(*)::int as total, count(*) filter (where language = 'fr')::int as french, count(distinct creator_id)::int as channels,
+        round(avg(quality_score))::int as score, count(duration_seconds)::int as with_duration, coalesce(sum(duration_seconds), 0)::bigint as seconds,
+        extract(year from min(published_at))::int as first_year, extract(year from max(published_at))::int as last_year,
+        (select coalesce(json_agg(x), '[]'::json) from (select cr.id, cr.name, count(*)::int as count from sel join creators cr on cr.id = sel.creator_id
+          group by cr.id, cr.name order by count(*) desc, cr.name limit 5) x) as top
+      from sel`),
+  )[0];
+  const num = (x: unknown) => (x == null ? null : Number(x));
+  const total = Number(r.total);
+  return {
+    total,
+    french: Number(r.french),
+    channels: Number(r.channels),
+    averageScore: num(r.score),
+    hours: total > 0 && Number(r.with_duration) === total ? Math.round(Number(r.seconds) / 3600) : null,
+    firstYear: num(r.first_year),
+    lastYear: num(r.last_year),
+    topChannels: parseJson<ListFacts["topChannels"]>(r.top),
+    asOf: new Date().toISOString(),
+  };
+}
+
 /** Langues réellement présentes dans le catalogue publié, avec leur nombre de vidéos. */
 export async function publishedLanguagesLive() {
   const db = await getDb();
@@ -360,7 +401,8 @@ export async function catalogCountsLive() {
 
 export const listVideos = cached("listVideos", listVideosLive);
 export const searchVideos = cached("searchVideos", searchVideosLive);
-export const relatedVideos = cached("relatedVideos", relatedVideosLive);
-export const sameBrandOrModel = cached("sameBrandOrModel", sameBrandOrModelLive);
+export const relatedVideos = cached("relatedVideos", relatedVideosLive, "detail");
+export const sameBrandOrModel = cached("sameBrandOrModel", sameBrandOrModelLive, "detail");
 export const catalogCounts = cached("catalogCounts", catalogCountsLive);
+export const listFacts = cached("listFacts", listFactsLive);
 export const publishedLanguages = cached("publishedLanguages", publishedLanguagesLive);

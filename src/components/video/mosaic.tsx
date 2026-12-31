@@ -1,3 +1,4 @@
+import { smallThumbnail } from "@/lib/text";
 import type { PlaylistSummary } from "@/server/queries/catalog";
 
 /** Mosaïque 2×2 de miniatures officielles pour les playlists. */
@@ -8,7 +9,7 @@ export function Mosaic({ covers }: { covers: PlaylistSummary["covers"] }) {
       {cells.map((c, i) =>
         c ? (
           // eslint-disable-next-line @next/next/no-img-element -- miniatures officielles YouTube
-          <img key={i} src={c.thumbnailUrl ?? `https://i.ytimg.com/vi/${c.externalId}/mqdefault.jpg`} alt="" loading="lazy" className="size-full object-cover" referrerPolicy="no-referrer" />
+          <img key={i} src={smallThumbnail(c)} alt="" width={320} height={180} loading="lazy" decoding="async" className="size-full object-cover" referrerPolicy="no-referrer" />
         ) : (
           <div key={i} className="bg-hover" />
         ),

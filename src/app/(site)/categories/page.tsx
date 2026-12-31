@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { UNIVERSE_ICONS } from "@/components/icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { JsonLd } from "@/components/seo/json-ld";
 import { label } from "@/lib/i18n";
+import { breadcrumbLd, collectionLd, pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/server/locale";
 import { brandList, categoryTree } from "@/server/queries/catalog";
 
-export const metadata: Metadata = {
-  title: "Catégories",
-  description: "Toutes les catégories du catalogue : automobile, moto, aviation, bateaux et autres véhicules, avec leurs sous-catégories et marques.",
-  alternates: { canonical: "/categories" },
-};
+const DESCRIPTION = "Toutes les catégories du catalogue : automobile, moto, aviation, bateaux et autres véhicules, avec leurs sous-catégories et marques.";
+
+export const metadata: Metadata = pageMetadata({ title: "Catégories de vidéos auto, moto, avion et bateau", description: DESCRIPTION, path: "/categories" });
 
 export default async function CategoriesPage() {
   const { t, locale } = await getI18n();
@@ -18,6 +18,7 @@ export default async function CategoriesPage() {
   const [tree, brands] = await Promise.all([categoryTree(), brandList(1)]);
   return (
     <>
+      <JsonLd graph={[collectionLd({ name: t.nav.categories, description: DESCRIPTION, path: "/categories" }), breadcrumbLd([], { href: "/categories", label: t.nav.categories }, t.nav.home)]} />
       <PageHeader title={t.nav.categories} subtitle={en ? "Five universes, their sub-categories, and the brands present in the catalog." : "Cinq univers, leurs sous-catégories et les marques présentes dans le catalogue."} />
       <div className="mb-8 flex flex-wrap gap-2">
         <Link href="/videos?tri=recent" className="rounded-full bg-soft px-4 py-2 text-sm font-medium hover:bg-hover">{en ? "Recently added" : "Ajouts récents"}</Link>

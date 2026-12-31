@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/ui/page-header";
+import { JsonLd } from "@/components/seo/json-ld";
 import { label } from "@/lib/i18n";
+import { breadcrumbLd, collectionLd, pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/server/locale";
 import { categoryTree } from "@/server/queries/catalog";
 
-export const metadata: Metadata = {
-  title: "Technologies et thématiques",
-  description: "Mécanique, motorisation, électrique, hydrogène, vapeur, aérodynamique, fabrication : explorez les thèmes transversaux à tous les véhicules.",
-  alternates: { canonical: "/technologies" },
-};
+const DESCRIPTION = "Mécanique, motorisation, électrique, hydrogène, vapeur, aérodynamique, fabrication : explorez les thèmes transversaux à tous les véhicules.";
+
+export const metadata: Metadata = pageMetadata({ title: "Technologies et thématiques", description: DESCRIPTION, path: "/technologies" });
 
 function Tile({ href, title, count, desc }: { href: string; title: string; count: number; desc?: string }) {
   return (
@@ -29,6 +29,7 @@ export default async function TechnologiesPage() {
   const tree = await categoryTree();
   return (
     <>
+      <JsonLd graph={[collectionLd({ name: t.nav.technologies, description: DESCRIPTION, path: "/technologies" }), breadcrumbLd([], { href: "/technologies", label: t.nav.technologies }, t.nav.home)]} />
       <PageHeader title={t.nav.technologies} subtitle={en ? "Cross-cutting topics shared by every kind of vehicle." : "Les thématiques transversales, communes à tous les véhicules."} />
       <h2 className="mb-3 mt-2 font-display text-lg font-semibold">{en ? "Propulsion" : "Propulsion"}</h2>
       <div className="mb-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">

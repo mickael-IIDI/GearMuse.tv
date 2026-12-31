@@ -85,7 +85,9 @@ Les 3 signalements visibles dans l'administration locale proviennent des tests a
 | Reddit OAuth | Code terminé, **non exécuté** (pas d'identifiants) | — |
 | Back-office : tableau de bord, vidéos, fiche (édition, réanalyse, verrou), modération groupée, propositions, signalements, import unitaire et groupé, playlists, taxonomie, sources, tâches, analyses IA et coûts, réglages, journal d'audit, comptes et rôles | Terminé | E2E + tâches lancées depuis l'interface |
 | Sécurité : scrypt, sessions hachées, verrouillage, rôles, limitation de débit, CSP, validation zod, audit | Terminé | E2E (accès refusé, mauvais mot de passe) |
-| SEO : rendu serveur, titres, descriptions, canonical, sitemap, robots, VideoObject, BreadcrumbList, ItemList, noindex des pages pauvres | Terminé | E2E |
+| SEO : rendu serveur, titres, descriptions, canonical et adresse de partage par page, pagination explorable, sitemap, robots, VideoObject, BreadcrumbList, CollectionPage, ItemList, FAQPage, noindex des pages pauvres | Terminé | Unitaires + E2E |
+| Moteurs de réponse (GEO) : `/llms.txt`, bloc « en chiffres » calculé sur chaque rubrique, questions fréquentes, robots des assistants autorisés | Terminé | E2E |
+| Mesure d'audience Google Analytics 4 avec consentement préalable | Terminé (actif si `NEXT_PUBLIC_GA_ID` est défini) | Unitaires + E2E |
 | Pages légales : à propos/méthode, confidentialité, mentions légales, contact, signalement, proposition | Terminé (champs éditeur à compléter) | Contrôle HTTP |
 | Build de production, lint, types | OK (0 avertissement ESLint, TypeScript strict) | CI |
 | CI GitHub Actions, ingestion planifiée, crons Vercel | Fichiers prêts, **non exécutés** (pas de dépôt distant) | — |

@@ -10,12 +10,14 @@ async function googleRequests(page: Page): Promise<string[]> {
   return seen;
 }
 const banner = (page: Page) => page.getByRole("region", { name: /mesure d'audience|cookies/i });
+/** Laisse le temps à un serveur froid d'afficher le bandeau : sinon le test serait ignoré sans raison. */
+const hasBanner = (page: Page) => banner(page).waitFor({ timeout: 10_000 }).then(() => true, () => false);
 
 test.describe("Mesure d'audience", () => {
   test("rien n'est demandé à Google avant l'accord, ni après un refus", async ({ page, context }) => {
     const seen = await googleRequests(page);
     await page.goto("/", { waitUntil: "load" });
-    test.skip((await banner(page).count()) === 0, "NEXT_PUBLIC_GA_ID non défini sur ce serveur");
+    test.skip(!(await hasBanner(page)), "NEXT_PUBLIC_GA_ID non défini sur ce serveur");
     await banner(page).getByRole("button", { name: "Refuser" }).click();
     await expect(banner(page)).toHaveCount(0);
     await page.goto("/videos", { waitUntil: "load" });
@@ -27,7 +29,7 @@ test.describe("Mesure d'audience", () => {
   test("la balise se charge après l'accord, et le retrait efface ses cookies", async ({ page, context }) => {
     const seen = await googleRequests(page);
     await page.goto("/", { waitUntil: "load" });
-    test.skip((await banner(page).count()) === 0, "NEXT_PUBLIC_GA_ID non défini sur ce serveur");
+    test.skip(!(await hasBanner(page)), "NEXT_PUBLIC_GA_ID non défini sur ce serveur");
     await banner(page).getByRole("button", { name: "Accepter" }).click();
     await expect.poll(() => seen.filter((u) => u.includes("/gtag/js?id=G-")).length).toBe(1);
     // Sur la page suivante, l'accord est retenu : la balise est chargée sans nouvelle question.

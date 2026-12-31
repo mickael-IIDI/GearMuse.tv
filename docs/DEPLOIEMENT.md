@@ -95,6 +95,12 @@ Le code est prêt pour ce domaine : un build de production sans `NEXT_PUBLIC_SIT
 - `NEXT_PUBLIC_GA_ID=G-…` (Production uniquement) active la balise Google et son bandeau de consentement ; sans cette variable,
   ni bandeau ni autorisation des domaines Google dans la politique de sécurité (CSP). La valeur est lue à la compilation :
   redéployez après l'avoir ajoutée.
+- Identifiant de mesure : `G-T9X3EM9T34` (compte Analytics « GearMuse »). Réglages faits dans la propriété, à refaire si elle est recréée :
+  - cookies limités à 13 mois depuis la première visite (Flux Web → Paramètres de la balise → Remplacer les paramètres des cookies,
+    puis « Envoyer » pour publier). La balise ignore la durée demandée par le code : sans ce réglage, les cookies durent 24 mois ;
+  - mesures améliorées : pages vues, défilement, clics sortants et recherche sur le site ; formulaires, vidéos et téléchargements désactivés ;
+  - signaux Google désactivés ; conservation de 2 mois (événements) et 14 mois (utilisateurs). Toute modification est à reporter
+    dans la page de confidentialité.
 - `/llms.txt` présente le site aux moteurs de réponse avec les chiffres réels du catalogue ; `robots.txt` leur ouvre les
   mêmes pages qu'aux moteurs de recherche.
 - Chaque page de liste a sa propre adresse (`?page=2`) et ses données structurées ; les listes filtrées renvoient à la

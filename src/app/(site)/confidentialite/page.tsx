@@ -27,12 +27,13 @@ export default function PrivacyPage() {
           <>
             <h2 id="mesure">Mesure d&apos;audience</h2>
             <p>
-              Si vous l&apos;acceptez, nous utilisons Google Analytics 4 pour connaître la fréquentation du site : pages vues, provenance, type d&apos;appareil et zone géographique approximative.
+              Si vous l&apos;acceptez, nous utilisons Google Analytics 4 pour connaître la fréquentation du site : pages vues, défilement, recherches faites sur le site, clics vers d&apos;autres sites, provenance, type d&apos;appareil et zone géographique approximative.
               Tant que vous n&apos;avez pas accepté, rien n&apos;est demandé à Google : ni script, ni cookie, ni requête.
             </p>
             <ul>
               <li><strong>Base légale :</strong> votre consentement.</li>
               <li><strong>Cookies :</strong> <code>_ga</code> et <code>_ga_*</code>, conservés 13 mois au plus. Votre choix est conservé six mois dans le cookie <code>mesure_audience</code>.</li>
+              <li><strong>Conservation par Google :</strong> 2 mois pour le détail des visites, 14 mois pour les données liées à l&apos;identifiant du cookie ; au-delà, seules des statistiques globales sont gardées.</li>
               <li><strong>Destinataire :</strong> Google, qui peut traiter ces données aux États-Unis. Les signaux publicitaires et la personnalisation des annonces sont désactivés.</li>
               <li><strong>Changer d&apos;avis :</strong> à tout moment avec « Gérer les cookies » dans le menu, ou dans les <Link href="/parametres">Paramètres</Link>. Un refus efface les cookies de mesure déjà déposés.</li>
             </ul>

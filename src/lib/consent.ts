@@ -9,7 +9,11 @@ export type Consent = "granted" | "denied";
 export const CONSENT_COOKIE = "mesure_audience";
 export const CONSENT_MAX_AGE = 60 * 60 * 24 * 182;
 
-/** Durée de vie des cookies d'Analytics : 13 mois au plus, sans prolongation à chaque visite. */
+/**
+ * Durée de vie des cookies d'Analytics : 13 mois au plus, sans prolongation à chaque visite.
+ * La balise Google actuelle ignore cette valeur : la durée appliquée est celle réglée dans la propriété GA4
+ * (Balise Google → Remplacer les paramètres des cookies). Gardez les deux identiques.
+ */
 export const ANALYTICS_COOKIE_MAX_AGE = 60 * 60 * 24 * 390;
 
 export function parseConsent(value: string | null | undefined): Consent | null {

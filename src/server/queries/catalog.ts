@@ -198,6 +198,6 @@ export const getBrand = cached("getBrand", getBrandLive);
 export const getModel = cached("getModel", getModelLive);
 export const getCreatorPage = cached("getCreatorPage", getCreatorPageLive);
 export const explorableSubcategories = cached("explorableSubcategories", explorableSubcategoriesLive);
-export const getVideoPage = cached("getVideoPage", getVideoPageLive);
+export const getVideoPage = cached("getVideoPage", getVideoPageLive, "detail");
 export const playlistSummaries = cached("playlistSummaries", playlistSummariesLive);
 export const getPlaylist = cached("getPlaylist", getPlaylistLive);

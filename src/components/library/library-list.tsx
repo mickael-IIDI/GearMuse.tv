@@ -65,6 +65,8 @@ export function LibraryList({ mode }: { mode: "favorites" | "history" | "later" 
           <LanguageResetButton />
         </EmptyState>
       ) : (
+        <>
+        <h2 className="sr-only">{t.common.videoList}</h2>
         <div className="video-grid">
           {list.map((v) => (
             <div key={v.externalId}>
@@ -79,6 +81,7 @@ export function LibraryList({ mode }: { mode: "favorites" | "history" | "later" 
             </div>
           ))}
         </div>
+        </>
       )}
     </>
   );

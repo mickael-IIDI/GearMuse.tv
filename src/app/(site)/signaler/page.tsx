@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PageHeader } from "@/components/ui/page-header";
 import { ContributionForm } from "@/components/ui/contribution-form";
 
-export const metadata: Metadata = { title: "Signaler un contenu", alternates: { canonical: "/signaler" } };
+export const metadata: Metadata = pageMetadata({ title: "Signaler un contenu", description: "Signaler une vidéo indisponible, une erreur de classement, un contenu inapproprié ou demander un retrait en tant qu'ayant droit.", path: "/signaler" });
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ video?: string }> }) {
   const { video } = await searchParams;

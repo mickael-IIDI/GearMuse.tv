@@ -90,6 +90,22 @@ Le code est prêt pour ce domaine : un build de production sans `NEXT_PUBLIC_SIT
    (ex. `contact@gearmuse.tv`, souvent proposée gratuitement par le registrar, avec ses enregistrements MX), puis
    renseignez la variable.
 
+## 3 ter. Google Analytics et référencement
+
+- `NEXT_PUBLIC_GA_ID=G-…` (Production uniquement) active la balise Google et son bandeau de consentement ; sans cette variable,
+  ni bandeau ni autorisation des domaines Google dans la politique de sécurité (CSP). La valeur est lue à la compilation :
+  redéployez après l'avoir ajoutée.
+- Identifiant de mesure : `G-T9X3EM9T34` (compte Analytics « GearMuse »). Réglages faits dans la propriété, à refaire si elle est recréée :
+  - cookies limités à 13 mois depuis la première visite (Flux Web → Paramètres de la balise → Remplacer les paramètres des cookies,
+    puis « Envoyer » pour publier). La balise ignore la durée demandée par le code : sans ce réglage, les cookies durent 24 mois ;
+  - mesures améliorées : pages vues, défilement, clics sortants et recherche sur le site ; formulaires, vidéos et téléchargements désactivés ;
+  - signaux Google désactivés ; conservation de 2 mois (événements) et 14 mois (utilisateurs). Toute modification est à reporter
+    dans la page de confidentialité.
+- `/llms.txt` présente le site aux moteurs de réponse avec les chiffres réels du catalogue ; `robots.txt` leur ouvre les
+  mêmes pages qu'aux moteurs de recherche.
+- Chaque page de liste a sa propre adresse (`?page=2`) et ses données structurées ; les listes filtrées renvoient à la
+  rubrique sans paramètre (`src/lib/seo.ts`).
+
 ## 4. Ingestion quotidienne (GitHub Actions)
 
 Le pipeline complet peut dépasser la durée maximale d'une fonction serverless : il tourne dans GitHub Actions.
@@ -109,7 +125,7 @@ et peut être lancé à la main.
 - Pare-feu : activez la protection anti-abus de l'hébergeur (le limiteur intégré est par instance).
 - Identité visuelle : voir [MARQUE.md](MARQUE.md). Nom : `PROJECT_NAME` / `NEXT_PUBLIC_PROJECT_NAME` ; symbole, icônes et image de partage régénérés par `npm run brand:generate` ; couleur d'accent dans `src/app/globals.css` (`--accent`).
 - Cache du catalogue : les pages publiques lisent leurs données dans le cache de Vercel (`src/server/cache.ts`), pas dans Neon, ce qui
-  laisse la base se mettre en veille. Il expire au bout de 24 h et il est vidé par les actions d'administration et les tâches de
-  `vercel.json`. L'ingestion GitHub Actions et les scripts locaux ne le vident pas : leurs changements apparaissent après la tâche
+  laisse la base se mettre en veille. Les listes expirent au bout de 24 h et sont vidées par les tâches de `vercel.json` ; les pages
+  vidéo, les plus parcourues par les robots, sont gardées 7 jours. Les actions d'administration vident les deux. L'ingestion GitHub Actions et les scripts locaux ne le vident pas : leurs changements apparaissent après la tâche
   planifiée suivante (5 h 10 UTC).
 - Pare-feu Vercel : le robot `meta-webindexer` est bloqué (97 % du trafic fin décembre 2026, base active en continu).

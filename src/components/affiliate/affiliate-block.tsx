@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { siteConfig } from "@/config/site";
 import { IconExternal } from "@/components/icons";
 import { affiliateLinks, serverAffiliateEnv, type AffiliateSubject } from "@/lib/affiliates";

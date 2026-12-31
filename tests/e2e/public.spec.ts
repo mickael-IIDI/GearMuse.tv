@@ -179,5 +179,25 @@ test.describe("Parcours visiteur", () => {
     expect((await request.get("/api/cron/daily")).status()).toBe(401);
     await page.goto("/videos");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/videos$/);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /\/videos$/);
+    const llms = await request.get("/llms.txt");
+    expect(llms.headers()["content-type"]).toContain("text/plain");
+    expect(await llms.text()).toContain("/univers/automobile");
+  });
+
+  test("les pages suivantes d'une liste ont leur propre adresse, sans JavaScript", async ({ browser, request }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/univers/automobile");
+    const first = await page.locator("article h3").first().textContent();
+    await expect(page.getByRole("heading", { name: /en chiffres/ })).toBeVisible();
+    await page.getByRole("link", { name: "Charger plus" }).click();
+    await expect(page).toHaveURL(/\/univers\/automobile\?page=2$/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/univers\/automobile\?page=2$/);
+    expect(await page.locator("article h3").first().textContent()).not.toBe(first);
+    await page.getByRole("link", { name: /Page précédente/ }).click();
+    await expect(page).toHaveURL(/\/univers\/automobile$/);
+    await context.close();
+    expect((await request.get("/univers/automobile?page=190")).status()).toBe(404);
   });
 });

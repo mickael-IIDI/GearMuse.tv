@@ -126,7 +126,7 @@ export function SearchBox() {
           className="h-10 w-full min-w-0 bg-transparent px-3 text-[15px] outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
         />
         {q && (
-          <button type="button" aria-label="Effacer" className="mr-2 grid size-7 place-items-center rounded-full text-muted hover:bg-hover" onClick={() => { setQ(""); inputRef.current?.focus(); }}>
+          <button type="button" aria-label={t.search.clear} className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-hover" onClick={() => { setQ(""); inputRef.current?.focus(); }}>
             <IconX size={16} />
           </button>
         )}

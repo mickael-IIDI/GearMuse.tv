@@ -104,7 +104,7 @@ export function Player({ externalId, title, poster, embeddable, availability }: 
       {state !== "playing" && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- miniature officielle YouTube */}
-          <img src={poster} alt="" className={`absolute inset-0 size-full object-cover ${state === "loading" ? "opacity-60" : ""} ${blocked ? "grayscale" : ""}`} referrerPolicy="no-referrer" />
+          <img src={poster} alt="" width={1280} height={720} fetchPriority="high" className={`absolute inset-0 size-full object-cover ${state === "loading" ? "opacity-60" : ""} ${blocked ? "grayscale" : ""}`} referrerPolicy="no-referrer" />
           {blocked ? (
             fallback(t.video.unavailable)
           ) : noEmbed ? (
@@ -116,7 +116,7 @@ export function Player({ externalId, title, poster, embeddable, availability }: 
               type="button"
               onClick={() => start(true)}
               className="group absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-t from-black/60 via-transparent to-black/20 text-white"
-              aria-label={`${t.video.play} : ${title}`}
+              aria-label={`${t.video.play} : ${title}. ${t.video.playerConsent}`}
             >
               <span className="grid size-[72px] place-items-center rounded-full bg-black/70 shadow-xl transition group-hover:scale-105 group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)]">
                 <IconPlay size={34} />

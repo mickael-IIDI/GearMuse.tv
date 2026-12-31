@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
 import { PageHeader } from "@/components/ui/page-header";
 
-export const metadata: Metadata = { title: "Mentions légales", alternates: { canonical: "/mentions-legales" } };
+export const metadata: Metadata = pageMetadata({ title: "Mentions légales", description: `Éditeur, hébergeur, contenus et droit de retrait : les mentions légales de ${siteConfig.name}.`, path: "/mentions-legales" });
 
 export default function LegalPage() {
   const missing = <span className="rounded bg-accent-soft px-1.5 text-accent">à compléter (variables d&apos;environnement)</span>;

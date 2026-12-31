@@ -1,3 +1,5 @@
+import { measurementId } from "@/lib/consent";
+
 /**
  * Configuration de marque. Le nom, le domaine et les coordonnées restent
  * surchargeables par variables d'environnement (voir .env.example).
@@ -32,6 +34,8 @@ export const siteConfig = {
   domain: new URL(url).host,
   /** Contact éditorial / signalements. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
+  /** Identifiant Google Analytics 4 (G-…). Vide : ni balise, ni bandeau de consentement. */
+  analyticsId: measurementId(process.env.NEXT_PUBLIC_GA_ID),
   /** Éditeur du site pour les mentions légales. */
   publisher: process.env.NEXT_PUBLIC_PUBLISHER_NAME || "",
   /** Couleurs de la marque (identiques aux jetons du thème sombre). */

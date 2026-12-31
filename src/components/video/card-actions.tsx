@@ -10,7 +10,7 @@ export function CardActions({ externalId }: { externalId: string }) {
   const lib = useLibrary();
   const later = lib.later.includes(externalId);
   const fav = lib.favorites.includes(externalId);
-  const btn = "grid size-8 place-items-center rounded-md bg-black/75 text-white backdrop-blur transition-opacity hover:bg-black/90 focus-visible:opacity-100";
+  const btn = "grid size-8 place-items-center rounded-md bg-black/75 text-white transition-opacity hover:bg-black/90 focus-visible:opacity-100";
   return (
     <div className="absolute right-1.5 top-1.5 flex flex-col gap-1.5">
       <button

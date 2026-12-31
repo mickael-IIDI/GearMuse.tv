@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { FilterBar } from "@/components/video/filter-bar";
 import { LoadMore } from "@/components/video/load-more";
 import { VideoCard } from "@/components/video/video-card";
@@ -57,9 +57,10 @@ export default async function SearchPage({ searchParams }: Props) {
       <FilterBar search />
       {r.items.length ? (
         <>
-          <div className="flex max-w-5xl flex-col gap-5">
+          <h2 className="sr-only">{t.common.videoList}</h2>
+          <div className="video-rows flex max-w-5xl flex-col gap-5">
             {r.items.map((v, i) => (
-              <VideoCard key={v.id} v={v} locale={locale} variant="row" priority={i < 3} />
+              <VideoCard key={v.id} v={v} locale={locale} variant="row" priority={i === 0} />
             ))}
           </div>
           <LoadMore key={query} endpoint="/api/videos" query={query} initialHasMore={r.hasMore} variant="row" />

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 
 export function PageHeader({ title, subtitle, crumbs, children }: { title: string; subtitle?: React.ReactNode; crumbs?: { href: string; label: string }[]; children?: React.ReactNode }) {
   return (

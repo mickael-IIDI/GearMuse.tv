@@ -1,10 +1,13 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import Link from "@/components/ui/link";
 import { siteConfig } from "@/config/site";
+import { JsonLd } from "@/components/seo/json-ld";
 import { UNIVERSE_ICONS } from "@/components/icons";
 import { VideoCard } from "@/components/video/video-card";
 import { ForYouSection } from "@/components/video/for-you-section";
 import { EmptyState } from "@/components/ui/page-header";
 import { label } from "@/lib/i18n";
+import { organizationLd, ORGANIZATION_ID, pageMetadata, WEBSITE_ID } from "@/lib/seo";
 import { getI18n, getVideoLanguage } from "@/server/locale";
 import { explorableSubcategories, universes } from "@/server/queries/catalog";
 import { catalogCounts, listVideos, publishedLanguages, type VideoCard as Card } from "@/server/queries/videos";
@@ -12,12 +15,22 @@ import { LanguagePicker, LanguageResetButton } from "@/components/video-language
 import { languageLabel } from "@/lib/languages";
 import type { VideoFilters, SortKey } from "@/lib/filters";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { published } = await catalogCounts();
+  return pageMetadata({
+    title: `${siteConfig.name} : les meilleures vidéos auto, moto, avion et bateau`,
+    absolute: true,
+    description: `${published ? `${published.toLocaleString("fr-FR")} vidéos` : "Des vidéos"} sur l'automobile, la moto, l'aviation et les bateaux, choisies et notées sur 100 : essais, restaurations, documentaires, mécanique.`,
+    path: "/",
+  });
+}
+
 const daySeed = () => Math.floor(Date.now() / 86400000);
 
-function Section({ title, href, items, locale, seeAll, reason }: { title: string; href?: string; items: Card[]; locale: string; seeAll: string; reason?: string }) {
+function Section({ title, href, items, locale, seeAll, reason, first = false }: { title: string; href?: string; items: Card[]; locale: string; seeAll: string; reason?: string; first?: boolean }) {
   if (!items.length) return null;
   return (
-    <section className="mb-12" aria-label={title}>
+    <section className={`mb-12 ${first ? "" : "offscreen"}`} aria-label={title}>
       <div className="mb-4 flex items-end justify-between gap-4">
         <h2 className="font-display text-[21px] font-bold tracking-tight">{title}</h2>
         {href && (
@@ -29,7 +42,7 @@ function Section({ title, href, items, locale, seeAll, reason }: { title: string
       {reason && <p className="-mt-3 mb-4 text-sm text-muted">{reason}</p>}
       <div className="video-grid">
         {items.map((v, i) => (
-          <VideoCard key={v.id} v={v} locale={locale} priority={i < 4} />
+          <VideoCard key={v.id} v={v} locale={locale} priority={first && i === 0} />
         ))}
       </div>
     </section>
@@ -66,36 +79,27 @@ export default async function HomePage() {
   const explore = exploreSub ? await pick({ sous: exploreSub.slug }, "qualite", 4) : [];
 
   // Identité du site pour les moteurs de recherche : nom, logo et recherche interne.
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": `${siteConfig.url}/#organization`,
-        name: siteConfig.name,
-        url: siteConfig.url,
-        logo: { "@type": "ImageObject", url: `${siteConfig.url}/brand/icon-512.png`, width: 512, height: 512 },
-      },
+  const graph = [
+      organizationLd(),
       {
         "@type": "WebSite",
-        "@id": `${siteConfig.url}/#website`,
+        "@id": WEBSITE_ID,
         name: siteConfig.name,
         url: siteConfig.url,
         description: siteConfig.tagline,
         inLanguage: ["fr", "en"],
-        publisher: { "@id": `${siteConfig.url}/#organization` },
+        publisher: { "@id": ORGANIZATION_ID },
         potentialAction: {
           "@type": "SearchAction",
           target: { "@type": "EntryPoint", urlTemplate: `${siteConfig.url}/recherche?q={search_term_string}` },
           "query-input": "required name=search_term_string",
         },
       },
-    ],
-  };
+  ];
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd graph={graph} />
       <section className="relative mb-10 overflow-hidden rounded-3xl border border-line bg-elev px-6 py-8 sm:px-10 sm:py-10">
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-accent/15 blur-3xl" />
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{siteConfig.name}</p>
@@ -130,7 +134,7 @@ export default async function HomePage() {
         </EmptyState>
       )}
 
-      <Section title={t.home.moment} href="/videos" items={moment} locale={locale} seeAll={t.home.seeAll} />
+      <Section first title={t.home.moment} href="/videos" items={moment} locale={locale} seeAll={t.home.seeAll} />
       <ForYouSection />
       <Section title={t.home.essentials} href="/videos?qualite=incontournables" items={essentials} locale={locale} seeAll={t.home.seeAll} reason={en ? "Recommended by at least three different people, over time." : "Recommandées par au moins trois personnes différentes, dans la durée."} />
       <Section title={t.home.gems} href="/decouvertes" items={gems} locale={locale} seeAll={t.home.seeAll} reason={en ? "Valued by the community, but little watched on YouTube." : "Appréciées par la communauté, mais peu vues sur YouTube."} />

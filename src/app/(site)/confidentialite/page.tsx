@@ -1,25 +1,47 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import Link from "@/components/ui/link";
 import { siteConfig } from "@/config/site";
 import { PageHeader } from "@/components/ui/page-header";
 import { affiliateEnabled, serverAffiliateEnv } from "@/lib/affiliates";
 
-export const metadata: Metadata = { title: "Politique de confidentialité", alternates: { canonical: "/confidentialite" } };
+export const metadata: Metadata = pageMetadata({ title: "Politique de confidentialité", description: `Données stockées, mesure d'audience, lecteur YouTube, cookies et droits des visiteurs de ${siteConfig.name}.`, path: "/confidentialite" });
 
 export default function PrivacyPage() {
   const contact = siteConfig.contactEmail;
+  const analytics = siteConfig.analyticsId;
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Politique de confidentialité" subtitle="Dernière mise à jour : novembre 2026." />
+      <PageHeader title="Politique de confidentialité" subtitle="Dernière mise à jour : 31 décembre 2026." />
       <div className="prose-text text-[15px] leading-7 text-fg/90">
         <h2>Principes</h2>
-        <p>{siteConfig.name} fonctionne sans compte utilisateur et sans outil publicitaire ni mesure d&apos;audience tierce. Nous ne vendons ni ne partageons aucune donnée personnelle.</p>
+        <p>{siteConfig.name} fonctionne sans compte utilisateur et sans outil publicitaire. {analytics ? "La mesure d'audience n'est activée qu'avec votre accord. Nous ne vendons aucune donnée personnelle." : "Aucune mesure d'audience tierce n'est utilisée. Nous ne vendons ni ne partageons aucune donnée personnelle."}</p>
 
         <h2>Données stockées dans votre navigateur</h2>
         <p>
           Vos favoris, votre historique, votre liste « À regarder plus tard », vos préférences et trois cookies d&apos;interface (thème, langue de l&apos;interface et langue des vidéos) sont enregistrés localement sur votre appareil.
           Ils sont strictement nécessaires aux fonctions que vous utilisez et ne nécessitent pas de consentement préalable. Vous pouvez les exporter, les importer ou les effacer depuis les <Link href="/parametres">Paramètres</Link>.
         </p>
+
+        {analytics && (
+          <>
+            <h2 id="mesure">Mesure d&apos;audience</h2>
+            <p>
+              Si vous l&apos;acceptez, nous utilisons Google Analytics 4 pour connaître la fréquentation du site : pages vues, défilement, recherches faites sur le site, clics vers d&apos;autres sites, provenance, type d&apos;appareil et zone géographique approximative.
+              Tant que vous n&apos;avez pas accepté, rien n&apos;est demandé à Google : ni script, ni cookie, ni requête.
+            </p>
+            <ul>
+              <li><strong>Base légale :</strong> votre consentement.</li>
+              <li><strong>Cookies :</strong> <code>_ga</code> et <code>_ga_*</code>, conservés 13 mois au plus. Votre choix est conservé six mois dans le cookie <code>mesure_audience</code>.</li>
+              <li><strong>Conservation par Google :</strong> 2 mois pour le détail des visites, 14 mois pour les données liées à l&apos;identifiant du cookie ; au-delà, seules des statistiques globales sont gardées.</li>
+              <li><strong>Destinataire :</strong> Google, qui peut traiter ces données aux États-Unis. Les signaux publicitaires et la personnalisation des annonces sont désactivés.</li>
+              <li><strong>Changer d&apos;avis :</strong> à tout moment avec « Gérer les cookies » dans le menu, ou dans les <Link href="/parametres">Paramètres</Link>. Un refus efface les cookies de mesure déjà déposés.</li>
+            </ul>
+            <p>
+              En savoir plus : <a href="https://policies.google.com/technologies/partner-sites?hl=fr" target="_blank" rel="noopener noreferrer">comment Google utilise les données des sites partenaires</a>.
+            </p>
+          </>
+        )}
 
         <h2>Recommandations</h2>
         <p>Pour calculer la page « Pour vous », votre navigateur envoie au serveur une liste d&apos;identifiants de vidéos et vos préférences. Ces données sont traitées à la volée pour produire la réponse, puis oubliées : elles ne sont ni enregistrées ni journalisées.</p>

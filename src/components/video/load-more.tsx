@@ -7,9 +7,11 @@ import { VideoCard } from "./video-card";
 
 /**
  * Chargement progressif (défilement infini avec bouton de repli accessible).
+ * Avec pageHref, le bouton est un vrai lien vers la page suivante : les robots, et les visiteurs sans JavaScript,
+ * peuvent parcourir toute la liste.
  * Le parent passe `key={query}` : un changement de filtres recrée le composant.
  */
-export function LoadMore({ endpoint, query, startPage = 2, initialHasMore, variant = "grid" }: { endpoint: string; query: string; startPage?: number; initialHasMore: boolean; variant?: "grid" | "row" }) {
+export function LoadMore({ endpoint, query, startPage = 2, initialHasMore, variant = "grid", pageHref }: { endpoint: string; query: string; startPage?: number; initialHasMore: boolean; variant?: "grid" | "row"; pageHref?: string }) {
   const { t, locale } = useI18n();
   const [items, setItems] = useState<Card[]>([]);
   const [page, setPage] = useState(startPage);
@@ -46,19 +48,33 @@ export function LoadMore({ endpoint, query, startPage = 2, initialHasMore, varia
     return () => io.disconnect();
   });
 
+  const label = loading ? t.common.loading : error ? t.common.error : t.common.loadMore;
+  const style = "rounded-full border border-line px-5 py-2 text-sm font-medium hover:bg-hover disabled:opacity-60";
   return (
     <>
       {items.length > 0 &&
         (variant === "row" ? (
-          <div className="mt-6 flex flex-col gap-5">{items.map((v) => <VideoCard key={v.id} v={v} locale={locale} variant="row" />)}</div>
+          <div className="video-rows mt-6 flex flex-col gap-5">{items.map((v) => <VideoCard key={v.id} v={v} locale={locale} variant="row" />)}</div>
         ) : (
           <div className="video-grid mt-8">{items.map((v) => <VideoCard key={v.id} v={v} locale={locale} />)}</div>
         ))}
       {hasMore && (
         <div ref={sentinel} className="mt-8 flex justify-center">
-          <button type="button" onClick={load} disabled={loading} className="rounded-full border border-line px-5 py-2 text-sm font-medium hover:bg-hover disabled:opacity-60">
-            {loading ? t.common.loading : error ? t.common.error : t.common.loadMore}
-          </button>
+          {pageHref ? (
+            <a
+              href={`${pageHref}${page}`}
+              className={style}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                load();
+              }}
+            >
+              {label}
+            </a>
+          ) : (
+            <button type="button" onClick={load} disabled={loading} className={style}>{label}</button>
+          )}
         </div>
       )}
     </>

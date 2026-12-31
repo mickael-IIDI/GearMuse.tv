@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbLd, ORGANIZATION_ID, pageMetadata } from "@/lib/seo";
 import { AffiliateBlock } from "@/components/affiliate/affiliate-block";
 import { IconExternal, IconFlag } from "@/components/icons";
 import { Player } from "@/components/video/player";
@@ -39,14 +41,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getVideoPage((await params).slug);
   if (!data) return { title: "Vidéo introuvable", robots: { index: false } };
   const v = data.video;
-  const desc = truncate(v.editorialSummary || v.selectionReason || v.description || v.title, 160);
-  return {
+  return pageMetadata({
     title: v.title,
-    description: desc,
-    alternates: { canonical: `/video/${v.slug}` },
-    openGraph: { type: "video.other", title: v.title, description: desc, images: [{ url: poster(v) }], videos: [{ url: `https://www.youtube.com/embed/${v.externalId}` }] },
-    robots: v.status !== "published" ? { index: false, follow: true } : undefined,
-  };
+    description: v.editorialSummary || v.selectionReason || v.description || v.title,
+    path: `/video/${v.slug}`,
+    image: poster(v),
+    index: v.status === "published",
+    openGraph: { type: "video.other", videos: [{ url: `https://www.youtube.com/embed/${v.externalId}` }] },
+  });
 }
 
 export default async function VideoPage({ params }: Props) {
@@ -73,22 +75,23 @@ export default async function VideoPage({ params }: Props) {
     ? { name: affiliateName, brand: models[0] ? brands.find((b) => b.slug === models[0].bslug)?.name : undefined, universes: universe ? [universe.slug] : [] }
     : null;
 
-  const jsonLd: Record<string, unknown>[] = [
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: t.nav.home, item: siteConfig.url },
-        ...(universe ? [{ "@type": "ListItem", position: 2, name: label(universe.labels, locale), item: `${siteConfig.url}/univers/${universe.slug}` }] : []),
-        { "@type": "ListItem", position: universe ? 3 : 2, name: v.title, item: url },
+  const sub = universe ? card.subcategories.find((s) => s.universe === universe.slug) : undefined;
+  const graph: Record<string, unknown>[] = [
+    breadcrumbLd(
+      [
+        ...(universe ? [{ href: `/univers/${universe.slug}`, label: label(universe.labels, locale) }] : []),
+        ...(universe && sub ? [{ href: `/univers/${universe.slug}/${sub.slug}`, label: label(sub.labels, locale) }] : []),
       ],
-    },
+      { href: `/video/${v.slug}`, label: v.title },
+      t.nav.home,
+    ),
   ];
   // VideoObject uniquement si les champs requis sont réellement connus (pas de date inventée).
   if (v.publishedAt && v.status === "published") {
-    jsonLd.push({
-      "@context": "https://schema.org",
+    const about = [...brands.map((b) => ({ "@type": "Brand", name: b.name })), ...models.map((m) => ({ "@type": "Thing", name: m.name }))];
+    graph.push({
       "@type": "VideoObject",
+      "@id": `${url}#video`,
       name: v.title,
       description: truncate(v.editorialSummary || v.description || v.selectionReason || v.title, 500),
       thumbnailUrl: [poster(v)],
@@ -96,13 +99,19 @@ export default async function VideoPage({ params }: Props) {
       ...(v.durationSeconds ? { duration: `PT${Math.floor(v.durationSeconds / 60)}M${v.durationSeconds % 60}S` } : {}),
       embedUrl: `https://www.youtube-nocookie.com/embed/${v.externalId}`,
       url,
+      isAccessibleForFree: true,
+      ...(v.language ? { inLanguage: v.language } : {}),
+      ...(v.viewCount != null ? { interactionStatistic: { "@type": "InteractionCounter", interactionType: { "@type": "WatchAction" }, userInteractionCount: v.viewCount } } : {}),
+      ...(universe ? { genre: universe.labels.fr } : {}),
+      ...(about.length ? { about } : {}),
       ...(creator ? { author: { "@type": "Person", name: creator.name, ...(creator.url ? { url: creator.url } : {}) } } : {}),
+      mainEntityOfPage: { "@type": "WebPage", "@id": url, publisher: { "@id": ORGANIZATION_ID } },
     });
   }
 
   return (
     <div className="mx-auto flex max-w-[1760px] flex-col gap-8 xl:flex-row">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd graph={graph} />
       <article className="min-w-0 flex-1">
         <div className="-mx-4 sm:mx-0">
           <Player externalId={v.externalId} title={v.title} poster={poster(v)} embeddable={v.embeddable} availability={v.status === "unavailable" ? "unavailable" : v.availability} />
@@ -123,7 +132,7 @@ export default async function VideoPage({ params }: Props) {
               </div>
             )}
             <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
-              {v.publishedAt ? <span>{t.video.published} <RelativeDate iso={v.publishedAt.toISOString()} /></span> : <span>{t.video.unknownDate}</span>}
+              {v.publishedAt ? <span>{t.video.published} <RelativeDate iso={v.publishedAt.toISOString()} locale={locale} /></span> : <span>{t.video.unknownDate}</span>}
               {v.durationSeconds != null && <><span aria-hidden>·</span><span>{formatDuration(v.durationSeconds)}</span></>}
               {v.viewCount != null && <><span aria-hidden>·</span><span>{t.card.views(v.viewCount)}</span></>}
               {v.language && <><span aria-hidden>·</span><span className="uppercase">{v.language}</span></>}

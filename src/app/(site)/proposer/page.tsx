@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PageHeader } from "@/components/ui/page-header";
 import { ContributionForm } from "@/components/ui/contribution-form";
 
-export const metadata: Metadata = { title: "Proposer une vidéo", alternates: { canonical: "/proposer" } };
+export const metadata: Metadata = pageMetadata({ title: "Proposer une vidéo", description: "Une vidéo remarquable sur l'automobile, la moto, l'aviation ou les bateaux manque au catalogue ? Proposez-la : elle sera vérifiée avant publication.", path: "/proposer" });
 
 export default function SuggestPage() {
   return (

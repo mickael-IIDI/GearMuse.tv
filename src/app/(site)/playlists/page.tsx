@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { EmptyState, PageHeader } from "@/components/ui/page-header";
+import { JsonLd } from "@/components/seo/json-ld";
 import { label } from "@/lib/i18n";
+import { breadcrumbLd, collectionLd, pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/server/locale";
 import { playlistSummaries, type PlaylistSummary } from "@/server/queries/catalog";
 import { Mosaic } from "@/components/video/mosaic";
 
-export const metadata: Metadata = {
-  title: "Playlists",
-  description: "Des parcours thématiques ordonnés : moteurs extraordinaires, grandes restaurations, moteurs à réaction, bateaux impressionnants…",
-  alternates: { canonical: "/playlists" },
-};
+const DESCRIPTION = "Des parcours thématiques ordonnés : moteurs extraordinaires, grandes restaurations, moteurs à réaction, bateaux impressionnants…";
+
+export const metadata: Metadata = pageMetadata({ title: "Playlists auto, moto, avion et bateau", description: DESCRIPTION, path: "/playlists" });
 
 function PlaylistCard({ p, locale }: { p: PlaylistSummary; locale: string }) {
   const en = locale === "en";
@@ -37,6 +37,7 @@ export default async function PlaylistsPage() {
   const deep = list.filter((p) => p.tier === "deep");
   return (
     <>
+      <JsonLd graph={[collectionLd({ name: t.nav.playlists, description: DESCRIPTION, path: "/playlists" }), breadcrumbLd([], { href: "/playlists", label: t.nav.playlists }, t.nav.home)]} />
       <PageHeader
         title={t.nav.playlists}
         subtitle={en ? "Thematic paths built from the catalog, in a deliberate order. Playlists with fewer than three published videos are hidden." : "Des parcours thématiques construits à partir du catalogue, dans un ordre réfléchi. Les playlists de moins de trois vidéos publiées sont masquées."}

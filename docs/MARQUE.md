@@ -30,6 +30,9 @@ du symbole.
 
 Sur fond clair, utilisez toujours la version orange brûlé : l'ambre n'y est pas assez contrasté.
 
+Dans l'interface en thème clair, l'accent est légèrement plus sombre (`#a93507`) pour que les petits textes gardent un
+contraste d'au moins 4,5:1 sur tous les fonds. Les fichiers du logo restent en `#c2410c`.
+
 ## Fichiers
 
 | Fichier | Usage |

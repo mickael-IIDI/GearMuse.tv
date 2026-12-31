@@ -15,7 +15,7 @@
   --border: #252b34;
   --text: #eef1f5;
   --muted: #9aa3b2;
-  --faint: #6b7483;
+  --faint: #8a93a2;
   --accent: #ffb020;
   --accent-ink: #1b1200;
   --accent-soft: rgba(255, 176, 32, 0.14);
@@ -37,14 +37,14 @@
   --border: #dddcd5;
   --text: #121418;
   --muted: #555c68;
-  --faint: #7d8491;
-  --accent: #c2410c;
+  --faint: #5c636f;
+  --accent: #a93507;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(194, 65, 12, 0.1);
+  --accent-soft: rgba(169, 53, 7, 0.1);
   --link: #075985;
   --focus: #0369a1;
   --danger: #b91c1c;
-  --success: #15803d;
+  --success: #166534;
   --chip-active-bg: #121418;
   --chip-active-text: #ffffff;
   --shadow: 0 10px 30px -14px rgba(20, 20, 20, 0.25);
@@ -60,14 +60,14 @@
     --border: #dddcd5;
     --text: #121418;
     --muted: #555c68;
-    --faint: #7d8491;
-    --accent: #c2410c;
+    --faint: #5c636f;
+    --accent: #a93507;
     --accent-ink: #ffffff;
-    --accent-soft: rgba(194, 65, 12, 0.1);
+    --accent-soft: rgba(169, 53, 7, 0.1);
     --link: #075985;
     --focus: #0369a1;
     --danger: #b91c1c;
-    --success: #15803d;
+    --success: #166534;
     --chip-active-bg: #121418;
     --chip-active-text: #ffffff;
     --shadow: 0 10px 30px -14px rgba(20, 20, 20, 0.25);
@@ -171,6 +171,25 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 32px 16px;
+}
+
+/*
+ * Hors écran, les cartes ne sont ni mises en page ni peintes : l'affichage des longues listes
+ * est bien plus léger sur mobile. La marge évite de rogner le contour de focus.
+ */
+.video-grid > :nth-child(n + 5),
+.video-rows > :nth-child(n + 5) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+  overflow-clip-margin: 6px;
+}
+.video-rows > :nth-child(n + 5) {
+  contain-intrinsic-size: auto 120px;
+}
+.offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+  overflow-clip-margin: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

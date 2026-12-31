@@ -64,6 +64,14 @@ export function truncate(s: string, n: number): string {
   return s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…";
 }
 
+/**
+ * Petite miniature officielle (320 × 180, sans bandes noires) pour les emplacements étroits :
+ * deux à trois fois plus légère que hqdefault, et disponible pour toutes les vidéos YouTube.
+ */
+export function smallThumbnail(v: { externalId: string; thumbnailUrl: string | null }): string {
+  return (v.thumbnailUrl ?? `https://i.ytimg.com/vi/${v.externalId}/mqdefault.jpg`).replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/)(?:hq|sd|maxres)default\.jpg$/, "$1mqdefault.jpg");
+}
+
 /** Extrait l'identifiant d'une vidéo YouTube depuis une URL ou un identifiant brut. */
 export function parseYouTubeId(input: string): string | null {
   const s = input.trim();

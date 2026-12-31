@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
+import { listingPage, pageMetadata } from "@/lib/seo";
 import { BrowseView } from "@/components/browse/browse-view";
 import { IconExternal } from "@/components/icons";
 import { label } from "@/lib/i18n";
@@ -14,7 +15,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<str
 /** En dessous de ce nombre de vidéos publiées, la page n'est ni indexée ni inscrite au plan du site. */
 const MIN_INDEXED_VIDEOS = 3;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const id = idFromCreatorSlug((await params).id);
   const r = id ? await getCreatorPage(id) : null;
   if (!r) return {};
@@ -22,13 +23,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const universes = r.universes.map((u) => u.labels.fr.toLowerCase()).join(", ");
   const title = `${c.name} : ${r.published > 1 ? `${r.published} vidéos sélectionnées` : "vidéos sélectionnées"}`;
   const description = `Les vidéos de la chaîne ${c.name} retenues et notées par ${siteConfig.name}${universes ? ` (${universes})` : ""}, classées de la mieux notée à la plus récente.`;
-  return {
+  return pageMetadata({
     title,
     description,
-    alternates: { canonical: `/chaine/${creatorSlug(c.id, c.name)}` },
-    openGraph: { title, description, ...(r.image ? { images: [{ url: r.image }] } : {}) },
-    robots: r.published < MIN_INDEXED_VIDEOS ? { index: false, follow: true } : undefined,
-  };
+    path: `/chaine/${creatorSlug(c.id, c.name)}`,
+    image: r.image,
+    page: listingPage(await searchParams).page,
+    index: r.published >= MIN_INDEXED_VIDEOS,
+  });
 }
 
 export default async function CreatorPage({ params, searchParams }: Props) {
@@ -43,15 +45,10 @@ export default async function CreatorPage({ params, searchParams }: Props) {
   const canonical = creatorSlug(c.id, c.name);
   if (slug !== canonical) permanentRedirect(`/chaine/${canonical}`);
   const badge = c.isOfficial ? (en ? "Official channel" : "Chaîne officielle") : c.isCuratedSource ? (en ? "Specialist channel followed by the editors" : "Chaîne spécialisée suivie par la rédaction") : null;
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: c.name,
-    url: `${siteConfig.url}/chaine/${canonical}`,
-    ...(c.url ? { about: { "@type": "Organization", name: c.name, sameAs: c.url } } : {}),
-  };
   return (
     <BrowseView
+      path={`/chaine/${canonical}`}
+      structuredData={c.url ? { about: { "@type": "Organization", name: c.name, sameAs: c.url } } : undefined}
       searchParams={await searchParams}
       fixed={{ chaine: id }}
       title={c.name}
@@ -67,7 +64,6 @@ export default async function CreatorPage({ params, searchParams }: Props) {
       }
       intro={
         <>
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
           {r.published > 0 && (
             <section className="mb-5 max-w-3xl rounded-2xl bg-soft p-4 text-[14.5px] sm:p-5">
               <p>

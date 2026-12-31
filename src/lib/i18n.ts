@@ -43,6 +43,7 @@ const fr = {
     suggestions: "Suggestions",
     videos: "Vidéos",
     shortcut: "Raccourci : touche /",
+    clear: "Effacer la recherche",
   },
   filters: {
     button: "Filtres",
@@ -176,12 +177,26 @@ const fr = {
     amazon: (site: string) => `En tant que Partenaire Amazon, ${site} réalise un bénéfice sur les achats remplissant les conditions requises.`,
     more: "En savoir plus",
   },
+  consent: {
+    title: "Mesure d'audience",
+    text: "Pouvons-nous mesurer la fréquentation du site avec Google Analytics ? Aucun cookie de mesure n'est déposé sans votre accord, et aucune publicité n'en dépend.",
+    more: "En savoir plus",
+    accept: "Accepter",
+    refuse: "Refuser",
+    manage: "Gérer les cookies",
+    on: "Autorisée",
+    off: "Refusée",
+    hint: "Votre choix est conservé six mois sur cet appareil. Refuser efface aussi les cookies de mesure déjà déposés.",
+  },
   common: {
     loadMore: "Charger plus",
     loading: "Chargement…",
     back: "Retour",
     videos: (n: number) => `${n.toLocaleString("fr-FR")} vidéo${n > 1 ? "s" : ""}`,
     minutes: (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`),
+    videoList: "Liste des vidéos",
+    page: (n: number) => `Page ${n}`,
+    previousPage: "Page précédente",
     none: "Rien à afficher pour l'instant.",
     error: "Une erreur est survenue.",
     notFound: "Page introuvable",
@@ -204,6 +219,7 @@ const en: Dict = {
     suggestions: "Suggestions",
     videos: "Videos",
     shortcut: "Shortcut: / key",
+    clear: "Clear search",
   },
   filters: { button: "Filters", date: "Upload date", duree: "Duration", format: "Format", techno: "Technology", qualite: "Selection", tri: "Sort by", clear: "Clear all", empty: "No videos match these filters.", durationNotice: (pct) => `Duration is known for ${pct}% of the catalog: duration filters only apply to those videos.` },
   card: { later: "Watch later", laterSaved: "Saved for later", favorite: "Add to favorites", favoriteSaved: "In your favorites", editorial: "Pick", gem: "Gem", score: "Score", scoreHelp: "Internal quality score out of 100, computed by our selection algorithm (see About).", recommenders: (n) => `${n} recommender${n > 1 ? "s" : ""}`, unavailable: "Unavailable", views: (n) => `${new Intl.NumberFormat("en", { notation: "compact" }).format(n)} views` },
@@ -227,7 +243,8 @@ const en: Dict = {
     amazon: (site) => `As an Amazon Associate, ${site} earns from qualifying purchases.`,
     more: "Learn more",
   },
-  common: { loadMore: "Load more", loading: "Loading…", back: "Back", videos: (n) => `${n.toLocaleString("en")} video${n > 1 ? "s" : ""}`, minutes: (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`), none: "Nothing to show yet.", error: "Something went wrong.", notFound: "Page not found", notFoundText: "This page does not exist or is no longer available." },
+  consent: { title: "Audience measurement", text: "May we measure site traffic with Google Analytics? No measurement cookie is set without your consent, and no advertising depends on it.", more: "Learn more", accept: "Accept", refuse: "Decline", manage: "Manage cookies", on: "Allowed", off: "Declined", hint: "Your choice is kept for six months on this device. Declining also deletes any measurement cookies already set." },
+  common: { loadMore: "Load more", loading: "Loading…", back: "Back", videos: (n) => `${n.toLocaleString("en")} video${n > 1 ? "s" : ""}`, minutes: (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`), videoList: "Video list", page: (n) => `Page ${n}`, previousPage: "Previous page", none: "Nothing to show yet.", error: "Something went wrong.", notFound: "Page not found", notFoundText: "This page does not exist or is no longer available." },
 };
 
 export const dictionaries: Record<Locale, Dict> = { fr, en };
